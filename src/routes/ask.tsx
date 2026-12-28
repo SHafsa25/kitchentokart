@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   CircleAlert,
+  ExternalLink,
   Hourglass,
   MessageCircleQuestion,
   Mic,
@@ -14,7 +15,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/hooks/use-i18n";
-import { useSpeech } from "@/hooks/use-speech";
+import { isFramed, useSpeech } from "@/hooks/use-speech";
 import { LANG_INFO } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/ask")({
 function Ask() {
   const { t, lang } = useI18n();
   const speech = useSpeech(LANG_INFO[lang].speech);
+  const listening = speech.phase === "listening";
   const [text, setText] = useState("");
   const [sent, setSent] = useState<{ id: number; question: string } | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
@@ -49,7 +51,8 @@ function Ask() {
   }, [sent]);
 
   function tapMic() {
-    if (speech.listening) return speech.stop();
+    if (listening) return speech.stop();
+    if (speech.phase === "starting") return speech.cancel();
     if (!speech.supported) return box.current?.focus();
     setShowEmpty(false);
     // New words go after what is already in the box, so a pause never loses the question.
@@ -77,12 +80,15 @@ function Ask() {
   }
 
   const notice = showEmpty ? t.emptyQuestion : speech.problem ? t[speech.problem] : null;
-  const MicIcon = speech.listening ? Square : speech.supported ? Mic : MicOff;
+  const offerTab =
+    !showEmpty &&
+    (speech.problem === "micFramed" || (speech.problem === "voiceProblem" && isFramed()));
+  const MicIcon = listening ? Square : speech.supported ? Mic : MicOff;
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-col items-center">
-        <Steam active={speech.listening} />
+        <Steam active={listening} />
         <button
           type="button"
           onClick={tapMic}
@@ -92,7 +98,7 @@ function Ask() {
             speech.supported ? "bg-primary" : "bg-muted text-muted-foreground",
           )}
         >
-          {speech.listening && (
+          {listening && (
             <span
               aria-hidden
               className="absolute inset-0 rounded-full bg-primary/40 motion-safe:animate-ping"
@@ -100,7 +106,7 @@ function Ask() {
           )}
           <MicIcon
             aria-hidden
-            className={cn("relative", speech.listening ? "size-16 fill-current" : "size-24")}
+            className={cn("relative", listening ? "size-16 fill-current" : "size-24")}
           />
         </button>
         <h1
@@ -108,7 +114,7 @@ function Ask() {
           aria-live="polite"
           className="relative mt-3 text-center text-2xl leading-snug font-bold text-balance"
         >
-          {speech.listening ? t.listening : t.micLabel}
+          {listening ? t.listening : speech.phase === "starting" ? t.starting : t.micLabel}
         </h1>
       </div>
 
@@ -118,6 +124,14 @@ function Ask() {
             <CircleAlert aria-hidden className="size-7 shrink-0" />
             {notice}
           </p>
+        )}
+        {offerTab && (
+          <Button asChild size="big" className="mt-3">
+            <a href="/ask" target="_blank" rel="noopener">
+              <ExternalLink aria-hidden />
+              {t.openTab}
+            </a>
+          </Button>
         )}
       </div>
 
