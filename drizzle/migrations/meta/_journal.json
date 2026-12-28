@@ -8,6 +8,13 @@
       "when": 1798443006118,
       "tag": "0000_create_kitchens",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798462278770,
+      "tag": "0001_delivery_fees_and_pending_advice",
+      "breakpoints": true
     }
   ]
 }

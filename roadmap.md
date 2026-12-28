@@ -3,5 +3,8 @@
 - [x] Welcome, Ask and My Kitchen screens in four languages, kitchen saved in the database
 - [x] App name is KitchenToKart everywhere (changed from KitchenToCart)
 
-## Waiting on the user
-- [ ] Real AI answers on Ask (user asked not to connect AI yet)
+## Next step
+- [x] Language-aware microphone label and refresh checks
+- [x] Direct Gemini advice, private question records, spoken answers
+- [x] Which app? fee cards and adjustable profit comparisons
+- [x] Tests and browser checks

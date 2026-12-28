@@ -14,6 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_advice: {
+        Row: {
+          answer: string | null
+          city: string
+          created_at: string
+          id: string
+          language: string
+          owner_key: string
+          question: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          city: string
+          created_at?: string
+          id?: string
+          language: string
+          owner_key: string
+          question: string
+          status?: string
+        }
+        Update: {
+          answer?: string | null
+          city?: string
+          created_at?: string
+          id?: string
+          language?: string
+          owner_key?: string
+          question?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      delivery_fees: {
+        Row: {
+          app_name: string
+          city: string
+          commission_high: number | null
+          commission_low: number | null
+          country_code: string
+          currency: string
+          demo_rate: number
+          id: string
+          last_checked: string
+          source_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name: string
+          city: string
+          commission_high?: number | null
+          commission_low?: number | null
+          country_code: string
+          currency: string
+          demo_rate: number
+          id?: string
+          last_checked: string
+          source_url: string
+        }
+        Update: {
+          app_name?: string
+          city?: string
+          commission_high?: number | null
+          commission_low?: number | null
+          country_code?: string
+          currency?: string
+          demo_rate?: number
+          id?: string
+          last_checked?: string
+          source_url?: string
+        }
+        Relationships: []
+      }
       kitchens: {
         Row: {
           city: string

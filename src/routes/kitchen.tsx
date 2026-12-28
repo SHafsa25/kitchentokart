@@ -133,7 +133,10 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
   const mutation = useMutation({
     mutationFn: (current: KitchenDraft) =>
       save({ data: { ownerKey: getOwnerKey(), kitchen: toKitchen(current) } }),
-    onSuccess: (_result, current) => setSavedDraft(current),
+    onSuccess: (_result, current) => {
+      setSavedDraft(current);
+      void queryClient.invalidateQueries({ queryKey: ["saved-kitchen"] });
+    },
   });
 
   useEffect(() => {

@@ -51,6 +51,20 @@ describe("speaking a question", () => {
     expect(result.current).toMatchObject({ phase: "idle", problem: null });
   });
 
+  it.each([
+    ["te-IN", "బిర్యానీ"],
+    ["hi-IN", "बिरयानी"],
+    ["en-IN", "biryani"],
+    ["ar-SA", "برياني"],
+  ])("uses %s and preserves the recognized script", (language, transcript) => {
+    const heard = vi.fn();
+    const { result } = renderHook(() => useSpeech(language));
+    act(() => result.current.start(heard));
+    expect(FakeRecognition.last.lang).toBe(language);
+    act(() => FakeRecognition.last.onresult?.({ results: [[{ transcript }]] }));
+    expect(heard).toHaveBeenCalledWith(transcript);
+  });
+
   it("does not claim to listen while waiting for permission", () => {
     const { result } = startHook();
     act(() => vi.advanceTimersByTime(60_000));

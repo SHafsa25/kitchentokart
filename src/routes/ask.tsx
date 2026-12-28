@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   CircleAlert,
   ExternalLink,
-  Hourglass,
   MessageCircleQuestion,
   Mic,
   MicOff,
@@ -12,6 +11,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { AdviceCard } from "@/components/advice-card";
+import { useAdvice } from "@/hooks/use-advice";
+import { isLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/hooks/use-i18n";
@@ -38,6 +40,7 @@ export const Route = createFileRoute("/ask")({
 
 function Ask() {
   const { t, lang } = useI18n();
+  const { mutation, history } = useAdvice();
   const speech = useSpeech(LANG_INFO[lang].speech);
   const listening = speech.phase === "listening";
   const [text, setText] = useState("");
@@ -75,6 +78,8 @@ function Ask() {
       box.current?.focus();
       return;
     }
+    if (mutation.isPending) return;
+    mutation.mutate({ question });
     setSent((previous) => ({ id: (previous?.id ?? 0) + 1, question }));
     setText("");
   }
@@ -82,7 +87,9 @@ function Ask() {
   const notice = showEmpty ? t.emptyQuestion : speech.problem ? t[speech.problem] : null;
   const offerTab =
     !showEmpty &&
-    (speech.problem === "micFramed" || (speech.problem === "voiceProblem" && isFramed()));
+    (speech.problem === "micBlocked" ||
+      speech.problem === "micFramed" ||
+      (speech.problem === "voiceProblem" && isFramed()));
   const MicIcon = listening ? Square : speech.supported ? Mic : MicOff;
 
   return (
@@ -116,6 +123,7 @@ function Ask() {
         >
           {listening ? t.listening : speech.phase === "starting" ? t.starting : t.micLabel}
         </h1>
+        <p className="mt-2 text-base text-muted-foreground">{t.listeningLanguage}</p>
       </div>
 
       <div role="status">
@@ -169,9 +177,10 @@ function Ask() {
           onChange={(event) => changeText(event.target.value)}
           className="field-sizing-content max-h-60 resize-none min-h-20 rounded-2xl border-2 bg-card px-4 py-3 text-xl leading-snug focus-visible:ring-3 md:text-xl"
         />
-        <Button type="submit" size="big" className="mt-3">
+        <p className="mt-3 text-sm text-muted-foreground">{t.aiPrivacy}</p>
+        <Button type="submit" size="big" className="mt-3" disabled={mutation.isPending}>
           <Send aria-hidden className="rtl:-scale-x-100" />
-          {t.send}
+          {mutation.isPending ? t.aiThinking : t.send}
         </Button>
       </form>
 
@@ -181,13 +190,40 @@ function Ask() {
             <p className="ms-10 rounded-3xl rounded-ee-md bg-foreground px-5 py-3 text-lg leading-snug break-words whitespace-pre-wrap text-background">
               {sent.question}
             </p>
-            <p className="me-10 flex items-center gap-3 rounded-3xl rounded-es-md border-2 border-primary bg-card px-5 py-4 text-xl leading-snug font-bold">
-              <Hourglass aria-hidden className="size-7 shrink-0" />
-              {t.comingSoon}
-            </p>
+            {mutation.isPending ? (
+              <p role="status" className="text-xl">
+                {t.aiThinking}
+              </p>
+            ) : mutation.data?.ok ? (
+              <AdviceCard answer={mutation.data.answer} language={mutation.data.language} />
+            ) : (
+              <p role="alert" className="rounded-2xl bg-secondary p-4 text-xl">
+                {t.aiFailed}
+              </p>
+            )}
           </div>
         )}
       </div>
+      {history.data?.some(
+        (item) => item.answer && item.id !== (mutation.data?.ok ? mutation.data.id : null),
+      ) && (
+        <section className="mt-6 space-y-4">
+          <h2 className="text-xl font-bold">{t.previousAdvice}</h2>
+          {history.data
+            .filter(
+              (item) => item.answer && item.id !== (mutation.data?.ok ? mutation.data.id : null),
+            )
+            .map((item) => (
+              <div key={item.id} className="space-y-2">
+                <p className="text-lg break-words">{item.question}</p>
+                <AdviceCard
+                  answer={item.answer!}
+                  language={isLang(item.language) ? item.language : lang}
+                />
+              </div>
+            ))}
+        </section>
+      )}
     </div>
   );
 }

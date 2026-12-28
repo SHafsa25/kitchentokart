@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as KitchenRouteImport } from './routes/kitchen'
+import { Route as WhichAppRouteImport } from './routes/which-app'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const KitchenRoute = KitchenRouteImport.update({
   path: '/kitchen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhichAppRoute = WhichAppRouteImport.update({
+  id: '/which-app',
+  path: '/which-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/kitchen': typeof KitchenRoute
+  '/which-app': typeof WhichAppRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/kitchen': typeof KitchenRoute
+  '/which-app': typeof WhichAppRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/kitchen': typeof KitchenRoute
+  '/which-app': typeof WhichAppRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ask' | '/kitchen'
+  fullPaths: '/' | '/ask' | '/kitchen' | '/which-app'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ask' | '/kitchen'
-  id: '__root__' | '/' | '/ask' | '/kitchen'
+  to: '/' | '/ask' | '/kitchen' | '/which-app'
+  id: '__root__' | '/' | '/ask' | '/kitchen' | '/which-app'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AskRoute: typeof AskRoute
   KitchenRoute: typeof KitchenRoute
+  WhichAppRoute: typeof WhichAppRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KitchenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/which-app': {
+      id: '/which-app'
+      path: '/which-app'
+      fullPath: '/which-app'
+      preLoaderRoute: typeof WhichAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AskRoute: AskRoute,
   KitchenRoute: KitchenRoute,
+  WhichAppRoute: WhichAppRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
