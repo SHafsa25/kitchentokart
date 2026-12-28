@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- **Kitchens are private without sign-in.** The browser keeps a random owner key (`src/lib/owner-key.ts`); the `kitchens` table is closed to anon and authenticated, and only the POST server functions in `src/lib/kitchen.functions.ts` reach it with that key. Why: there is no login, and an open table would expose every cook.
+- **Dishes are one JSON column, keyed by city.** Why: a save replaces the whole form in one atomic write, and amounts in one currency never move to another.
+- **Every visible string comes from `src/lib/i18n.ts`**, whose type makes a missing translation a build error. The language lives in a cookie so the server renders the right text and direction.
+- **Use logical CSS (`ps-`, `me-`, `text-start`)**, and flip directional icons with `rtl:`. Why: Arabic is right to left.

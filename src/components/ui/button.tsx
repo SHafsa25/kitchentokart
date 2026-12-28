@@ -22,6 +22,9 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-md px-2 text-xs [&_svg]:size-3",
         sm: "h-8 rounded-md px-3 text-xs",
         lg: "h-10 rounded-md px-8",
+        big: "h-auto min-h-16 w-full whitespace-normal rounded-2xl px-5 py-3 text-xl leading-snug font-bold gap-3 active:translate-y-px focus-visible:ring-4 [&_svg]:size-7",
+        touch:
+          "h-auto min-h-12 rounded-xl px-4 py-2 text-base leading-snug font-semibold focus-visible:ring-3 [&_svg]:size-5",
         icon: "h-9 w-9",
         "icon-xs": "h-6 w-6 [&_svg]:size-3",
         "icon-sm": "h-8 w-8",

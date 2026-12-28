@@ -8,29 +8,29 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { House, RotateCcw } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+
+import { AppFrame } from "@/components/app-frame";
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { I18nProvider, useI18n } from "@/hooks/use-i18n";
+import { readLang } from "@/lib/lang-cookie";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  const { t } = useI18n();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-6 text-center">
+      <h1 className="text-3xl leading-snug font-bold">{t.notFound}</h1>
+      <Button asChild size="big">
+        <Link to="/">
+          <House aria-hidden />
+          {t.goHome}
+        </Link>
+      </Button>
     </div>
   );
 }
@@ -38,64 +38,73 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const { t } = useI18n();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-5 text-center">
+      <h1 className="mb-2 text-3xl leading-snug font-bold">{t.pageProblem}</h1>
+      <Button
+        size="big"
+        onClick={() => {
+          router.invalidate();
+          reset();
+        }}
+      >
+        <RotateCcw aria-hidden />
+        {t.tryAgain}
+      </Button>
+      <Button asChild size="big" variant="outline">
+        <a href="/">
+          <House aria-hidden />
+          {t.goHome}
+        </a>
+      </Button>
     </div>
   );
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Read on every request so the first paint is already in the cook's language and direction.
+  beforeLoad: () => ({ lang: readLang() }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: "KitchenToKart" },
+      {
+        name: "description",
+        content: "Voice-first help for home cooks who want to sell on food delivery apps.",
+      },
+      { name: "theme-color", content: "#FFFBF6" },
+      { name: "apple-mobile-web-app-title", content: "KitchenToKart" },
+      { property: "og:title", content: "KitchenToKart" },
+      {
+        property: "og:description",
+        content: "Voice-first help for home cooks who want to sell on food delivery apps.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=Baloo+Bhaijaan+2:wght@400..800&family=Baloo+Tammudu+2:wght@400..800&display=swap",
+      },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,
@@ -105,8 +114,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { lang } = Route.useRouteContext();
   return (
-    <html lang="en">
+    <I18nProvider initialLang={lang ?? null}>
+      <Document>{children}</Document>
+    </I18nProvider>
+  );
+}
+
+function Document({ children }: { children: ReactNode }) {
+  const { lang, dir } = useI18n();
+  return (
+    <html lang={lang} dir={dir}>
       <head>
         <HeadContent />
       </head>
@@ -120,11 +139,36 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { dir } = useI18n();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AppFrame>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </AppFrame>
+      <Toaster
+        position="top-center"
+        dir={dir}
+        toastOptions={{
+          duration: 8000,
+          style: {
+            fontFamily: "inherit",
+            fontSize: "1.125rem",
+            fontWeight: 600,
+            borderRadius: "1.25rem",
+          },
+          actionButtonStyle: {
+            height: "3rem",
+            paddingInline: "1.25rem",
+            fontSize: "1.125rem",
+            fontWeight: 700,
+            borderRadius: "0.9rem",
+            background: "var(--primary)",
+            color: "var(--primary-foreground)",
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }

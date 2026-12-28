@@ -32,6 +32,8 @@
  */
 
 @theme inline {
+  /* One type family drawn for all four scripts; each file loads only when its script appears. */
+  --font-sans: "Baloo 2", "Baloo Tammudu 2", "Baloo Bhaijaan 2", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -55,6 +57,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -75,26 +78,28 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 1.25rem;
+  /* Brand: charcoal #2B2B2B and orange #F26B1D, taken from the logo, on warm off-white. */
+  --background: oklch(0.9898 0.0079 73.75);
+  --foreground: oklch(0.2891 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.2891 0 0);
   --popover: var(--card);
   --popover-foreground: var(--card-foreground);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --primary: oklch(0.6837 0.1848 44.94);
+  --primary-foreground: oklch(0.2891 0 0);
+  --secondary: oklch(0.9507 0.0271 60.37);
+  --secondary-foreground: oklch(0.2891 0 0);
+  --muted: oklch(0.9507 0.0271 60.37);
+  --muted-foreground: oklch(0.5014 0.015 63.7);
+  --accent: oklch(0.9507 0.0271 60.37);
+  --accent-foreground: oklch(0.2891 0 0);
+  --destructive: oklch(0.5013 0.1783 28.7);
+  --destructive-foreground: oklch(1 0 0);
+  --success: oklch(0.5137 0.1175 153.57);
+  --border: oklch(0.9088 0.0174 67.61);
+  --input: oklch(0.6567 0.0196 64.79);
+  --ring: oklch(0.2891 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -126,6 +131,7 @@
   --muted-foreground: oklch(0.704 0.04 256.788);
   --accent: oklch(0.279 0.041 260.031);
   --accent-foreground: oklch(0.984 0.003 247.858);
+  --success: oklch(0.72 0.15 153.57);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
@@ -155,4 +161,25 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+/* Steam from the logo's pot: rises above the mic while the app is listening. */
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scaleY(0.7);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(1.1);
+  }
+}
+
+@utility animate-steam {
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: steam-rise 1.8s ease-in-out infinite;
 }
