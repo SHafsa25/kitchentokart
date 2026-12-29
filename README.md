@@ -26,4 +26,5 @@ Backend function: Gemini writes the answer  +  code calculates the money from th
 Answer card: text, profit table, papers, videos, sources  ("AI generated, waiting for expert check")
    ↓
 Expert dashboard: approve or edit  →  "Expert Verified ✓"  →  one answer reaches many cooksImpact metricsDays from first opening the app to first orderShare of cooks who know their profit per dishAI accuracy before and after expert review, by languageRun it yourselfClone this repo and run npm install, then npm run dev.Add GEMINI_API_KEY and YOUTUBE_API_KEY as backend secrets (never in front end code).RoadmapWhatsApp access, more Indian languages (Tamil, Kannada, Marathi, Bengali), more cities and countries, verified fee data from partner experts.
+
 Built bySyeda Hafsa Fatima (solo), GHCI 27 Hackathon
