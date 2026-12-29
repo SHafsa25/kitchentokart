@@ -1,9 +1,11 @@
 # Current work
-- [x] A: Correct raw money maths, selected inputs, ranges and self-checks.
-- [x] B: Expert email accounts, approvals, grouped reviews and impact.
-- [x] B: Videos, caching, recommendations, LinkedIn searches and My questions.
-- [x] Verify money tests, permissions and browser flows.
-- [x] Revised videos: fixed phrases, relevance filtering, English fill and correct placement.
-- [x] Responsible AI: consent, redaction, feedback, deletion, trust and voice settings.
-- [x] Expert governance: safety checks, priority reports, fairness and audit history.
-- [ ] Live YouTube cards: waiting for a valid YouTube Data API key; the saved key is rejected, full-phrase fallback works.
+- [ ] A: Mic on every phone (record and send), blocked/failed messages, quiet read aloud.
+- [ ] B1: Photo to menu, optional saved photo.
+- [ ] B2: One page business plan with print to PDF.
+- [ ] B3: Money help card on Papers.
+- [ ] B4: Coming up card on Home.
+- [ ] B5: Reply to a review.
+- [ ] B6: Low data mode.
+- [ ] B7: First order button and impact numbers.
+- [ ] C: Videos in the cook's language, English fill note, cache cleared.
+- [ ] Tests, browser checks, all four languages.

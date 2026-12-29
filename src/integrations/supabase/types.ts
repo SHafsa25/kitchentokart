@@ -156,17 +156,23 @@ export type Database = {
       cook_preferences: {
         Row: {
           consented_at: string | null
+          first_opened_at: string | null
+          first_order_at: string | null
           owner_key: string
           voice_enabled: boolean
         }
         ComputedFields: never
         Insert: {
           consented_at?: string | null
+          first_opened_at?: string | null
+          first_order_at?: string | null
           owner_key: string
           voice_enabled?: boolean
         }
         Update: {
           consented_at?: string | null
+          first_opened_at?: string | null
+          first_order_at?: string | null
           owner_key?: string
           voice_enabled?: boolean
         }
@@ -386,6 +392,25 @@ export type Database = {
           },
         ]
       }
+      dish_photos: {
+        Row: {
+          created_at: string
+          id: string
+          owner_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_key: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_key?: string
+        }
+        Relationships: []
+      }
       expert_audit: {
         Row: {
           action: string
@@ -454,6 +479,37 @@ export type Database = {
           status?: string
           user_id?: string
           years?: number
+        }
+        Relationships: []
+      }
+      funding_schemes: {
+        Row: {
+          country_code: string
+          id: string
+          last_checked: string
+          name: NonNullable<Json>
+          official_url: string
+          sort_order: number
+          who_for: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          id: string
+          last_checked: string
+          name: NonNullable<Json>
+          official_url: string
+          sort_order?: number
+          who_for: NonNullable<Json>
+        }
+        Update: {
+          country_code?: string
+          id?: string
+          last_checked?: string
+          name?: NonNullable<Json>
+          official_url?: string
+          sort_order?: number
+          who_for?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -702,6 +758,43 @@ export type Database = {
         }
         Relationships: []
       }
+      season_events: {
+        Row: {
+          added_by: string
+          country_code: string
+          dishes: NonNullable<Json>
+          ends_on: string
+          id: string
+          kind: string
+          name: NonNullable<Json>
+          starts_on: string
+          tip: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          country_code: string
+          dishes: NonNullable<Json>
+          ends_on: string
+          id: string
+          kind: string
+          name: NonNullable<Json>
+          starts_on: string
+          tip: NonNullable<Json>
+        }
+        Update: {
+          added_by?: string
+          country_code?: string
+          dishes?: NonNullable<Json>
+          ends_on?: string
+          id?: string
+          kind?: string
+          name?: NonNullable<Json>
+          starts_on?: string
+          tip?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       topic_reviews: {
         Row: {
           country_code: string
@@ -789,6 +882,8 @@ export type Database = {
       video_search_phrases: {
         Row: {
           app: string
+          attempt: number
+          country_code: string
           language: string
           phrase: string
           topic: string
@@ -796,12 +891,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           app: string
+          attempt?: number
+          country_code?: string
           language: string
           phrase: string
           topic: string
         }
         Update: {
           app?: string
+          attempt?: number
+          country_code?: string
           language?: string
           phrase?: string
           topic?: string
@@ -825,6 +924,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      cook_progress_impact: { Args: Record<PropertyKey, never>; Returns: Json }
       delete_cook_data: { Args: { p_owner: string }; Returns: undefined }
       expert_group_counts: {
         Args: Record<PropertyKey, never>
