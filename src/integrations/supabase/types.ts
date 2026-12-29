@@ -21,6 +21,7 @@ export type Database = {
           city: string
           country_code: string
           created_at: string
+          evidence: Json | null
           expert_expertise: string | null
           expert_linkedin: string | null
           expert_name: string | null
@@ -29,7 +30,9 @@ export type Database = {
           language: string
           money_report: Json | null
           owner_key: string
+          priority: boolean
           question: string
+          reported: boolean
           review_kind: string | null
           search_phrase: string | null
           status: string
@@ -42,6 +45,7 @@ export type Database = {
           city: string
           country_code?: string
           created_at?: string
+          evidence?: Json | null
           expert_expertise?: string | null
           expert_linkedin?: string | null
           expert_name?: string | null
@@ -50,7 +54,9 @@ export type Database = {
           language: string
           money_report?: Json | null
           owner_key: string
+          priority?: boolean
           question: string
+          reported?: boolean
           review_kind?: string | null
           search_phrase?: string | null
           status?: string
@@ -62,6 +68,7 @@ export type Database = {
           city?: string
           country_code?: string
           created_at?: string
+          evidence?: Json | null
           expert_expertise?: string | null
           expert_linkedin?: string | null
           expert_name?: string | null
@@ -70,13 +77,51 @@ export type Database = {
           language?: string
           money_report?: Json | null
           owner_key?: string
+          priority?: boolean
           question?: string
+          reported?: boolean
           review_kind?: string | null
           search_phrase?: string | null
           status?: string
           topic?: string
         }
         Relationships: []
+      }
+      answer_feedback: {
+        Row: {
+          answer_id: string
+          created_at: string
+          id: string
+          kind: string
+          owner_key: string
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answer_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          owner_key: string
+          reason?: string | null
+        }
+        Update: {
+          answer_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          owner_key?: string
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "answer_feedback_answer_id_fkey"
+            columns: ["answer_id"]
+            isOneToOne: false
+            referencedRelation: "ai_advice"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cities: {
         Row: {
@@ -107,6 +152,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      cook_preferences: {
+        Row: {
+          consented_at: string | null
+          owner_key: string
+          voice_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          consented_at?: string | null
+          owner_key: string
+          voice_enabled?: boolean
+        }
+        Update: {
+          consented_at?: string | null
+          owner_key?: string
+          voice_enabled?: boolean
+        }
+        Relationships: []
       }
       countries: {
         Row: {
@@ -322,8 +386,43 @@ export type Database = {
           },
         ]
       }
+      expert_audit: {
+        Row: {
+          action: string
+          after_answers: Json | null
+          before_answers: Json | null
+          country_code: string | null
+          created_at: string
+          expert_id: string
+          id: string
+          topic: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          after_answers?: Json | null
+          before_answers?: Json | null
+          country_code?: string | null
+          created_at?: string
+          expert_id: string
+          id?: string
+          topic?: string | null
+        }
+        Update: {
+          action?: string
+          after_answers?: Json | null
+          before_answers?: Json | null
+          country_code?: string | null
+          created_at?: string
+          expert_id?: string
+          id?: string
+          topic?: string | null
+        }
+        Relationships: []
+      }
       experts: {
         Row: {
+          conduct_accepted_at: string | null
           created_at: string | null
           display_name: string
           expertise: string
@@ -335,6 +434,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          conduct_accepted_at?: string | null
           created_at?: string | null
           display_name: string
           expertise: string
@@ -345,6 +445,7 @@ export type Database = {
           years: number
         }
         Update: {
+          conduct_accepted_at?: string | null
           created_at?: string | null
           display_name?: string
           expertise?: string
@@ -685,6 +786,28 @@ export type Database = {
         }
         Relationships: []
       }
+      video_search_phrases: {
+        Row: {
+          app: string
+          language: string
+          phrase: string
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          app: string
+          language: string
+          phrase: string
+          topic: string
+        }
+        Update: {
+          app?: string
+          language?: string
+          phrase?: string
+          topic?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -702,6 +825,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      delete_cook_data: { Args: { p_owner: string }; Returns: undefined }
       expert_group_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -712,6 +836,36 @@ export type Database = {
         }[]
       }
       expert_impact: { Args: Record<PropertyKey, never>; Returns: Json }
+      priority_expert_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cooks: number
+          country_code: string
+          priority: boolean
+          questions: number
+          reported: boolean
+          topic: string
+        }[]
+      }
+      review_fairness: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          as_is: number
+          country_code: string
+          edited: number
+          language: string
+          reports: number
+        }[]
+      }
+      save_cook_feedback: {
+        Args: {
+          p_answer: string
+          p_kind: string
+          p_owner: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

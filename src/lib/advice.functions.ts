@@ -1,3 +1,4 @@
+import { redactPersonal } from "./responsible-ai";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { LANGS } from "./i18n";
@@ -32,7 +33,7 @@ export const askAdvice = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     ownerInput
       .extend({
-        question: z.string().trim().min(1).max(1000),
+        question: z.string().trim().min(1).max(1000).transform(v=>redactPersonal(v).text),
         language: z.enum(LANGS),
         comparison: z.boolean().default(false),
         rates: ratesSchema.default({}),

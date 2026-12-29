@@ -1,3 +1,6 @@
+import { Consent } from "./privacy-controls";
+import { usePreferences } from "@/hooks/use-preferences";
+import { ShieldCheck } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ChartNoAxesColumn, CookingPot, House, Mic, ListChecks, Globe } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,6 +15,7 @@ import { useI18n } from "@/hooks/use-i18n";
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const country = useCountry();
+  const preferences = usePreferences();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const isWelcome = path === "/";
   if(path === "/auth" || path === "/experts" || path === "/admin") return <div className="mx-auto max-w-2xl p-5"><Link to="/" className="inline-flex min-h-12 items-center font-bold">KitchenToKart</Link>{children}</div>;
@@ -28,6 +32,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
         {t.setupFailed}
       </p>
     );
+  if(preferences.query.isPending) return <p role="status" className="p-6">{t.loading}</p>;
+  if(preferences.query.isError) return <p role="alert" className="p-6">{t.loadFailed}</p>;
+  if(!preferences.query.data?.consented_at) return <Consent/>;
   if (!country.choice || country.editing)
     return (
       <div className="mx-auto max-w-md px-5">
@@ -47,6 +54,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <img src={symbol.url} alt="" width={40} height={40} className="size-10 shrink-0" />
             <span className="text-xl font-bold">KitchenToKart</span>
           </Link>
+          <Link to="/trust" aria-label={t.whyTrust} className="inline-flex size-12 items-center justify-center"><ShieldCheck aria-hidden/></Link>
           <button
             type="button"
             onClick={country.change}
@@ -57,6 +65,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
           </button>
         </header>
       )}
+      {isWelcome && <Link to="/trust" className="inline-flex min-h-12 items-center justify-end gap-2"><ShieldCheck aria-hidden/>{t.whyTrust}</Link>}
       <main className="flex flex-1 flex-col">{children}</main>
       <footer className="pt-6 text-center text-xs leading-relaxed text-muted-foreground">
         {t.footer}

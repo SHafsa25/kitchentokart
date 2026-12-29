@@ -1,3 +1,4 @@
+import { redactPersonal } from "@/lib/responsible-ai";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   CircleAlert,
@@ -54,6 +55,7 @@ function Ask() {
   const [text, setText] = useState("");
   const [sent, setSent] = useState<{ id: number; question: string } | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
+  const [privateNotice,setPrivateNotice] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const answer = useRef<HTMLDivElement>(null);
 
@@ -80,7 +82,9 @@ function Ask() {
   function send(event: FormEvent) {
     event.preventDefault();
     speech.cancel();
-    const question = text.trim();
+    const clean = redactPersonal(text.trim());
+    const question = clean.text;
+    setPrivateNotice(clean.redacted);
     if (!question) {
       setShowEmpty(true);
       box.current?.focus();
@@ -145,6 +149,7 @@ function Ask() {
         <p className="mt-2 text-base text-muted-foreground">{t.listeningLanguage}</p>
       </div>
 
+      {privateNotice&&<p role="alert" className="rounded-2xl bg-warning p-4 text-lg">{t.personalWarning}</p>}
       <div role="status">
         {notice && (
           <p className="mt-4 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-lg leading-snug font-medium">
@@ -271,7 +276,7 @@ function Ask() {
                   <AdviceCard
                     id={item.id}
                     {...(item.status === "verified" && item.expert_name && item.expert_linkedin && item.approved_at ? {verification:{name:item.expert_name,expertise:item.expert_expertise??"",linkedin:item.expert_linkedin,at:item.approved_at}} : {})}
-                    answer={item.final_answer ?? item.answer ?? t.aiThinking}
+                    answer={item.final_answer ?? item.answer ?? t.explanationUnavailable}
                     language={isLang(item.language) ? item.language : lang}
                   />
                 )}

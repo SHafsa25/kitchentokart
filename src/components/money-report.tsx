@@ -70,6 +70,7 @@ export function MoneyReport({
   }
   return (
     <section className="mt-5 space-y-5" aria-label={t.showPlan}>
+      <AdviceCard answer={explanation || t.explanationUnavailable} language={language} {...(id ? {id} : {})} {...(verification ? {verification} : {})}/>
       {unknown && (
         <div className="space-y-3 rounded-2xl border-2 border-primary bg-warning p-4 text-lg">
           <p>{report.fees[0]?.country_code === "IN" ? t.exampleWarning : t.saudiWarning}</p>
@@ -115,13 +116,6 @@ export function MoneyReport({
         rates={rates}
         packaging={report.answers.packaging}
       />
-      {explanation ? (
-        <AdviceCard answer={explanation} language={language} {...(id ? {id} : {})} {...(verification ? {verification} : {})} />
-      ) : (
-        <p role="status" className="rounded-2xl bg-secondary p-4 text-lg">
-          {t.explanationUnavailable}
-        </p>
-      )}
       {report.fees.map((f) => {
         const listed = report.answers.selling.includes(f.app_name),
           steps = report.steps.filter((s) => s.app_name === f.app_name);

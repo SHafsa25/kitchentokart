@@ -1,3 +1,4 @@
+import { usePreferences } from "./use-preferences";
 import { useEffect, useState } from "react";
 export function pickVoice(voices: SpeechSynthesisVoice[], language: string) {
   return (
@@ -8,6 +9,8 @@ export function pickVoice(voices: SpeechSynthesisVoice[], language: string) {
   );
 }
 export function useSpeaker(text: string, language: string) {
+  const {query:preferences} = usePreferences();
+  const enabled = preferences.data?.voice_enabled !== false;
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -29,8 +32,9 @@ export function useSpeaker(text: string, language: string) {
     },
     [text],
   );
+  useEffect(() => {if(!enabled && "speechSynthesis" in window){window.speechSynthesis.cancel();setSpeaking(false);}},[enabled]);
   function toggle() {
-    if (!voice || failed) return;
+    if (!voice || failed || !enabled) return;
     window.speechSynthesis.cancel();
     if (speaking) {
       setSpeaking(false);

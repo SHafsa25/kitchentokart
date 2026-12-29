@@ -1,3 +1,4 @@
+import { DeleteData } from "@/components/privacy-controls";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -308,6 +309,7 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
         </div>
       </div>
 
+      <DeleteData/>
       <AlertDialog open={askReplace} onOpenChange={setAskReplace}>
         <AlertDialogContent className="w-[calc(100%_-_2.5rem)] max-w-sm rounded-3xl sm:rounded-3xl">
           <AlertDialogHeader>

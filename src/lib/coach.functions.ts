@@ -1,3 +1,4 @@
+import { redactPersonal } from "./responsible-ai";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { coachSchema } from "./money";
@@ -26,7 +27,7 @@ export const askCoach = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     owner
       .extend({
-        question: z.string().trim().min(1).max(1000),
+        question: z.string().trim().min(1).max(1000).transform(v=>redactPersonal(v).text),
         language: z.enum(LANGS),
         answers: coachSchema,
       })
