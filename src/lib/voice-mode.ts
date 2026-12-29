@@ -32,19 +32,24 @@ const QUIET = 0.008;
 
 /**
  * Follows the loudness of a recording. The quietest moment so far is the kitchen's own noise, so a
- * fan or a pressure cooker does not keep the microphone open.
+ * fan or a pressure cooker does not keep the microphone open. Phones also turn the volume up when
+ * nobody speaks, so a sound must stay near the loudness of the voice heard before to count.
  */
 export function createSilenceWatch(limit = SILENCE_MS) {
   let floor = Infinity;
   let lastSound: number | null = null;
   let peak = 0;
+  let smooth = 0;
+  let voice = 0;
   return {
     /** True once nobody has spoken for the whole limit. */
     push(level: number, now: number) {
       lastSound ??= now;
       floor = Math.min(floor, level);
       peak = Math.max(peak, level);
-      if (level > Math.max(QUIET, floor * 2.5)) lastSound = now;
+      smooth = smooth * 0.7 + level * 0.3;
+      voice = Math.max(voice, smooth);
+      if (level > Math.max(QUIET, floor * 2.5, voice * 0.2)) lastSound = now;
       return now - lastSound >= limit;
     },
     /** Nothing above the hiss of the microphone was recorded. */

@@ -10,6 +10,10 @@ export type RecorderPhase = "idle" | "starting" | "listening" | "writing";
 export type RecorderProblem = "blocked" | "micMissing" | "voiceProblem";
 export type Heard = { text: string; redacted: boolean };
 
+/** A phone that never reports the end of a recording, or a dead connection, must not hold the screen. */
+const END_MS = 1500;
+const ANSWER_MS = 15000;
+
 type Session = { cancelled: boolean; stop: () => void; release: () => void };
 
 /** Records a question and has it written down. The sound lives only in memory until it is sent. */
@@ -102,27 +106,45 @@ export function useRecorder(lang: Lang) {
           if (data.size) pieces.push(data);
         };
         recorder.onerror = () => finish("voiceProblem");
-        recorder.onstop = async () => {
-          if (current.cancelled || session.current !== current) return;
+        let delivered = false;
+        const deliver = async () => {
+          if (delivered || current.cancelled || session.current !== current) return;
+          delivered = true;
           current.release();
           const audio = new Blob(pieces, { type: recorder.mimeType || type || "audio/mp4" });
           pieces.length = 0;
           if (!audio.size || (measured && watch.heardNothing())) return finish("voiceProblem");
           setPhase("writing");
+          let tooLong: ReturnType<typeof setTimeout> | undefined;
           try {
             const form = new FormData();
             form.set("ownerKey", getOwnerKey());
             form.set("language", lang);
             form.set("audio", audio, "question");
-            const result = await transcribe({ data: form });
+            const result = await Promise.race([
+              transcribe({ data: form }),
+              new Promise<never>((_, reject) => {
+                tooLong = setTimeout(() => reject(new Error("No answer")), ANSWER_MS);
+              }),
+            ]);
             if (current.cancelled) return;
             finish(result.text ? null : "voiceProblem");
             if (result.text) onHeard(result);
           } catch {
             finish("voiceProblem");
+          } finally {
+            clearTimeout(tooLong);
           }
         };
+        recorder.onstop = () => void deliver();
+        let ending = false;
         current.stop = () => {
+          if (ending) return;
+          ending = true;
+          // The screen answers the tap at once, before the phone has closed the recording.
+          setPhase("writing");
+          const late = setTimeout(() => void deliver(), END_MS);
+          cleanups.push(() => clearTimeout(late));
           if (recorder.state !== "inactive") recorder.stop();
         };
         cleanups.push(() => {
@@ -134,8 +156,13 @@ export function useRecorder(lang: Lang) {
           sound.createMediaStreamSource(stream).connect(meter);
           const samples = new Float32Array(meter.fftSize);
           const context = sound;
+          // iPhones pause sound while the permission question is open.
+          void context.resume().catch(() => {});
           const poll = setInterval(() => {
-            if (context.state !== "running") return;
+            if (context.state !== "running") {
+              void context.resume().catch(() => {});
+              return;
+            }
             measured = true;
             meter.getFloatTimeDomainData(samples);
             const power = samples.reduce((sum, value) => sum + value * value, 0) / samples.length;

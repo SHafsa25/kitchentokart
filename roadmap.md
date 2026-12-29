@@ -1,11 +1,4 @@
 # Current work
-- [ ] A: Mic on every phone (record and send), blocked/failed messages, quiet read aloud.
-- [ ] B1: Photo to menu, optional saved photo.
-- [ ] B2: One page business plan with print to PDF.
-- [ ] B3: Money help card on Papers.
-- [ ] B4: Coming up card on Home.
-- [ ] B5: Reply to a review.
-- [ ] B6: Low data mode.
-- [ ] B7: First order button and impact numbers.
-- [ ] C: Videos in the cook's language, English fill note, cache cleared.
-- [ ] Tests, browser checks, all four languages.
+- [x] A: Mic on every phone. Slow and stuck recordings limited in time; waiting for the user's own phone test.
+- [x] B1-B7: Cook tools built; the user is testing them on phones.
+- [x] C: Videos in the cook's language, English fill note, cache cleared.
