@@ -16,7 +16,7 @@ export function DishCard({
 }: {
   dish: DraftDish;
   number: number;
-  currency: "INR" | "SAR";
+  currency: string;
   errorText: (id: string) => string | null;
   onChange: (values: Partial<DraftDish>) => void;
   onRemove: () => void;

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { askAdvice, getRecentAdvice } from "@/lib/advice.functions";
 import { getKitchen } from "@/lib/kitchen.functions";
 import { getOwnerKey } from "@/lib/owner-key";
+import { useCountry } from "./use-country";
 import { useI18n } from "./use-i18n";
 import type { Rates } from "@/lib/comparison";
 
@@ -19,14 +20,16 @@ export function useSavedKitchen() {
 }
 export function useAdvice() {
   const { lang } = useI18n();
+  const { choice } = useCountry();
   const hydrated = useHydrated();
   const client = useQueryClient();
   const ask = useServerFn(askAdvice);
   const recent = useServerFn(getRecentAdvice);
   const history = useQuery({
-    queryKey: ["recent-advice"],
+    queryKey: ["recent-advice", choice?.city_id],
     enabled: hydrated,
-    queryFn: () => recent({ data: { ownerKey: getOwnerKey() } }),
+    queryFn: () =>
+      recent({ data: { ownerKey: getOwnerKey(), city: choice?.city_id ?? "hyderabad" } }),
     retry: 1,
   });
   const mutation = useMutation({

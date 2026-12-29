@@ -14,6 +14,7 @@ import { AdviceCard } from "@/components/advice-card";
 import { Field, FIELD_CLASS } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCountry } from "@/hooks/use-country";
 import { useI18n } from "@/hooks/use-i18n";
 import { useAdvice, useSavedKitchen } from "@/hooks/use-advice";
 import { getFees } from "@/lib/advice.functions";
@@ -64,9 +65,10 @@ function WhichApp() {
   const { mutation } = useAdvice();
   const [rates, setRates] = useState<Rates>({});
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
-  const city = kitchen.data?.city ?? "hyderabad";
+  const { choice } = useCountry();
+  const city = choice?.city_id ?? "hyderabad";
   const visibleFees = fees.filter((fee) => fee.city === city);
-  const hasDishes = Boolean(kitchen.data?.dishes[city].length);
+  const hasDishes = Boolean(kitchen.data?.dishes[city]?.length);
   return (
     <div className="space-y-5 pt-2">
       <h1 className="flex items-center gap-3 text-3xl font-extrabold">
@@ -106,7 +108,7 @@ function WhichApp() {
             <FeeCard
               key={`${city}-${fee.id}`}
               fee={fee}
-              kitchen={kitchen.data ?? null}
+              kitchen={kitchen.data ? { ...kitchen.data, city } : null}
               onRate={(rate) => {
                 setInvalid((previous) => ({ ...previous, [fee.id]: rate === null }));
                 if (rate !== null) setRates((previous) => ({ ...previous, [fee.id]: rate }));

@@ -15,6 +15,20 @@
       "when": 1798462278770,
       "tag": "0001_delivery_fees_and_pending_advice",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798543620950,
+      "tag": "0002_country_setup_papers_help",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798543787526,
+      "tag": "0003_catalog_city_validation",
+      "breakpoints": true
     }
   ]
 }

@@ -48,6 +48,138 @@ export type Database = {
         }
         Relationships: []
       }
+      cities: {
+        Row: {
+          country_id: string
+          id: string
+          label_key: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          id: string
+          label_key: string
+          status?: string
+        }
+        Update: {
+          country_id?: string
+          id?: string
+          label_key?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cities_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      countries: {
+        Row: {
+          currency_id: string
+          english_name: string
+          flag: string
+          id: string
+          label_key: string
+          native_name: string
+          region_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          currency_id: string
+          english_name: string
+          flag: string
+          id: string
+          label_key: string
+          native_name: string
+          region_id: string
+          status?: string
+        }
+        Update: {
+          currency_id?: string
+          english_name?: string
+          flag?: string
+          id?: string
+          label_key?: string
+          native_name?: string
+          region_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "countries_currency_id_fkey"
+            columns: ["currency_id"]
+            isOneToOne: false
+            referencedRelation: "currencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "countries_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      country_languages: {
+        Row: {
+          country_id: string
+          language_id: string
+          sort_order: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          language_id: string
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          country_id?: string
+          language_id?: string
+          sort_order?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "country_languages_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "country_languages_language_id_fkey"
+            columns: ["language_id"]
+            isOneToOne: false
+            referencedRelation: "languages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      currencies: {
+        Row: {
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          status?: string
+        }
+        Update: {
+          id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       delivery_fees: {
         Row: {
           app_name: string
@@ -88,6 +220,105 @@ export type Database = {
         }
         Relationships: []
       }
+      device_choices: {
+        Row: {
+          city_id: string
+          country_id: string
+          language_id: string
+          owner_key: string
+          region_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          city_id: string
+          country_id: string
+          language_id: string
+          owner_key: string
+          region_id: string
+        }
+        Update: {
+          city_id?: string
+          country_id?: string
+          language_id?: string
+          owner_key?: string
+          region_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_choices_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_choices_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_choices_language_id_fkey"
+            columns: ["language_id"]
+            isOneToOne: false
+            referencedRelation: "languages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "device_choices_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      help_contacts: {
+        Row: {
+          country_id: string
+          email: string | null
+          help_key: string
+          id: string
+          last_checked: string
+          organisation: string
+          phone: string | null
+          source_url: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          country_id: string
+          email?: string | null
+          help_key: string
+          id: string
+          last_checked?: string
+          organisation: string
+          phone?: string | null
+          source_url: string
+          website?: string | null
+        }
+        Update: {
+          country_id?: string
+          email?: string | null
+          help_key?: string
+          id?: string
+          last_checked?: string
+          organisation?: string
+          phone?: string | null
+          source_url?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "help_contacts_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kitchens: {
         Row: {
           city: string
@@ -116,6 +347,116 @@ export type Database = {
           name?: string
           owner_key?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      languages: {
+        Row: {
+          direction: string
+          english_name: string
+          id: string
+          native_name: string
+          speech_locale: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          direction: string
+          english_name: string
+          id: string
+          native_name: string
+          speech_locale: string
+          status?: string
+        }
+        Update: {
+          direction?: string
+          english_name?: string
+          id?: string
+          native_name?: string
+          speech_locale?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      paper_completions: {
+        Row: {
+          done: boolean
+          owner_key: string
+          requirement_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          done?: boolean
+          owner_key: string
+          requirement_id: string
+        }
+        Update: {
+          done?: boolean
+          owner_key?: string
+          requirement_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_completions_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "paper_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paper_requirements: {
+        Row: {
+          city_id: string
+          explanation_key: string
+          id: string
+          sort_order: number
+          source_url: string
+          title_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          city_id: string
+          explanation_key: string
+          id: string
+          sort_order?: number
+          source_url: string
+          title_key: string
+        }
+        Update: {
+          city_id?: string
+          explanation_key?: string
+          id?: string
+          sort_order?: number
+          source_url?: string
+          title_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_requirements_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      regions: {
+        Row: {
+          id: string
+          label_key: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          label_key: string
+          status?: string
+        }
+        Update: {
+          id?: string
+          label_key?: string
+          status?: string
         }
         Relationships: []
       }

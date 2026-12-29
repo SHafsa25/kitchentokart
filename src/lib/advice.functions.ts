@@ -9,13 +9,20 @@ export const getFees = createServerFn({ method: "GET" }).handler(async () => {
   return loadFees();
 });
 export const getRecentAdvice = createServerFn({ method: "POST" })
-  .inputValidator((input) => ownerInput.parse(input))
+  .inputValidator((input) => ownerInput.extend({ city: z.string().optional() }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const choice = await supabaseAdmin
+      .from("device_choices")
+      .select("city_id")
+      .eq("owner_key", data.ownerKey)
+      .maybeSingle();
+    if (choice.error) throw new Error("Could not load choices");
     const { data: rows, error } = await supabaseAdmin
       .from("ai_advice")
       .select("id,question,language,city,answer,status,created_at")
       .eq("owner_key", data.ownerKey)
+      .eq("city", choice.data?.city_id ?? data.city ?? "hyderabad")
       .order("created_at", { ascending: false })
       .limit(20);
     if (error) throw new Error("Could not load advice");

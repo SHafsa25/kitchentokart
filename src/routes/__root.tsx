@@ -11,6 +11,7 @@ import {
 import { House, RotateCcw } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
+import { CountryProvider, catalogOptions } from "@/hooks/use-country";
 import { AppFrame } from "@/components/app-frame";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -69,6 +70,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Read on every request so the first paint is already in the cook's language and direction.
   beforeLoad: () => ({ lang: readLang() }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogOptions()),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -143,10 +145,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AppFrame>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </AppFrame>
+      <CountryProvider>
+        <AppFrame>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </AppFrame>
+      </CountryProvider>
       <Toaster
         position="top-center"
         dir={dir}

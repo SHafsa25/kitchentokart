@@ -45,13 +45,13 @@ describe("kitchen rules", () => {
     const draft = toDraft(null);
     const dish = newDish({ name: "Dosa", cost: "30" });
     draft.name = "Asha";
-    draft.dishes.hyderabad = [newDish(), dish];
+    draft.dishes["hyderabad"] = [newDish(), dish];
     expect(findErrors(draft)).toEqual({ [`${dish.id}-price`]: "needAmount" });
     expect(kitchenSchema.safeParse(toKitchen(draft)).success).toBe(false);
 
     dish.price = "60";
     expect(findErrors(draft)).toEqual({});
-    expect(kitchenSchema.parse(toKitchen(draft)).dishes.hyderabad).toEqual([
+    expect(kitchenSchema.parse(toKitchen(draft)).dishes["hyderabad"]).toEqual([
       { name: "Dosa", cost: 30, price: 60 },
     ]);
   });

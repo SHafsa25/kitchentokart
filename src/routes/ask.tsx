@@ -43,6 +43,8 @@ function Ask() {
   const { mutation, history } = useAdvice();
   const speech = useSpeech(LANG_INFO[lang].speech);
   const listening = speech.phase === "listening";
+  const recording = speech.phase !== "idle";
+  useEffect(() => speech.cancel(), [lang, speech.cancel]);
   const [text, setText] = useState("");
   const [sent, setSent] = useState<{ id: number; question: string } | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
@@ -54,7 +56,7 @@ function Ask() {
   }, [sent]);
 
   function tapMic() {
-    if (listening) return speech.stop();
+    if (recording) return speech.stop();
     if (speech.phase === "starting") return speech.cancel();
     if (!speech.supported) return box.current?.focus();
     setShowEmpty(false);
@@ -102,13 +104,17 @@ function Ask() {
           aria-labelledby="mic-label"
           className={cn(
             "relative flex size-44 cursor-pointer items-center justify-center rounded-full border-8 border-secondary transition-transform active:scale-95 focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden",
-            speech.supported ? "bg-primary" : "bg-muted text-muted-foreground",
+            recording
+              ? "bg-destructive text-destructive-foreground"
+              : speech.supported
+                ? "bg-primary"
+                : "bg-muted text-muted-foreground",
           )}
         >
           {listening && (
             <span
               aria-hidden
-              className="absolute inset-0 rounded-full bg-primary/40 motion-safe:animate-ping"
+              className="absolute inset-0 rounded-full bg-destructive/40 motion-safe:animate-ping"
             />
           )}
           <MicIcon
@@ -121,7 +127,11 @@ function Ask() {
           aria-live="polite"
           className="relative mt-3 text-center text-2xl leading-snug font-bold text-balance"
         >
-          {listening ? t.listening : speech.phase === "starting" ? t.starting : t.micLabel}
+          {listening
+            ? `${t.listeningLanguage} · ${t.stopMic}`
+            : speech.phase === "starting"
+              ? t.starting
+              : t.micLabel}
         </h1>
         <p className="mt-2 text-base text-muted-foreground">{t.listeningLanguage}</p>
       </div>

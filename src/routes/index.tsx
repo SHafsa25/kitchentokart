@@ -5,6 +5,9 @@ import logo from "@/assets/kitchentokart-logo.webp.asset.json";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { LANG_INFO, LANGS } from "@/lib/i18n";
+import { useCountry, useSaveChoices } from "@/hooks/use-country";
+import { getOwnerKey } from "@/lib/owner-key";
+import { Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TITLE = "KitchenToKart: Your recipes, every city";
@@ -27,6 +30,8 @@ export const Route = createFileRoute("/")({
 
 function Welcome() {
   const { t, lang, setLang } = useI18n();
+  const country = useCountry();
+  const saveChoice = useSaveChoices();
 
   return (
     <div className="flex flex-1 flex-col pt-6">
@@ -47,7 +52,9 @@ function Welcome() {
       </h2>
       {/* Always left to right, so the buttons never move under the finger when Arabic is chosen. */}
       <div dir="ltr" className="grid grid-cols-2 gap-3">
-        {LANGS.map((code) => {
+        {LANGS.filter((code) =>
+          country.choice?.country_id === "SA" ? code === "ar" || code === "en" : code !== "ar",
+        ).map((code) => {
           const { native, english, letter } = LANG_INFO[code];
           const selected = code === lang;
           return (
@@ -55,7 +62,15 @@ function Welcome() {
               key={code}
               type="button"
               aria-pressed={selected}
-              onClick={() => setLang(code)}
+              onClick={() => {
+                setLang(code);
+                if (country.choice) {
+                  const { owner_key, ...choice } = country.choice;
+                  saveChoice.mutate({
+                    data: { ownerKey: getOwnerKey(), ...choice, language_id: code },
+                  });
+                }
+              }}
               className={cn(
                 "relative flex min-h-20 cursor-pointer items-center gap-2 rounded-2xl border-3 bg-card px-2 py-2 min-[380px]:gap-3 min-[380px]:px-3 text-start transition-colors focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden",
                 selected ? "border-primary" : "border-border hover:border-input",
@@ -86,6 +101,10 @@ function Welcome() {
         })}
       </div>
 
+      <Button variant="ghost" size="touch" onClick={country.change} className="mt-4">
+        <Globe aria-hidden />
+        {t.changeCountry}
+      </Button>
       <Button asChild size="big" className="mt-5">
         <Link to="/ask">
           {t.start}

@@ -1,0 +1,3 @@
+CREATE FUNCTION public.validate_kitchen_city() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$ BEGIN IF NOT EXISTS(SELECT 1 FROM public.cities WHERE id=NEW.city AND status='active') THEN RAISE EXCEPTION 'City is not available'; END IF; RETURN NEW; END $$;
+CREATE TRIGGER validate_kitchen_city BEFORE INSERT OR UPDATE OF city ON public.kitchens FOR EACH ROW EXECUTE FUNCTION public.validate_kitchen_city();
+ALTER TABLE public.kitchens DROP CONSTRAINT kitchens_city_check;

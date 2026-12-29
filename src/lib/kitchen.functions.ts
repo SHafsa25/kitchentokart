@@ -23,7 +23,7 @@ export const getKitchen = createServerFn({ method: "POST" })
     if (!row) return null;
     return {
       name: row.name,
-      city: row.city === "riyadh" ? "riyadh" : "hyderabad",
+      city: row.city,
       dishes: dishesByCitySchema.parse(row.dishes),
     };
   });
@@ -34,6 +34,13 @@ export const saveKitchen = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const choice = await supabaseAdmin
+      .from("device_choices")
+      .select("city_id")
+      .eq("owner_key", data.ownerKey)
+      .maybeSingle();
+    if (choice.error || (choice.data && choice.data.city_id !== data.kitchen.city))
+      throw new Error("Choose your city first");
     const { error } = await supabaseAdmin.from("kitchens").upsert(
       {
         owner_key: data.ownerKey,

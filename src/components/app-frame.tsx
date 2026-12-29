@@ -1,19 +1,43 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ChartNoAxesColumn, CookingPot, House, Mic } from "lucide-react";
+import { ChartNoAxesColumn, CookingPot, House, Mic, ListChecks, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Suspense } from "react";
+import { CountrySetup } from "./country-setup";
+import { useCountry } from "@/hooks/use-country";
 import symbol from "@/assets/kitchentokart-symbol.webp.asset.json";
 import { useI18n } from "@/hooks/use-i18n";
 
 /** Header, footer and bottom bar shared by every screen. */
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
+  const country = useCountry();
   const isWelcome = useRouterState({ select: (state) => state.location.pathname === "/" });
 
+  if (!country.ready)
+    return (
+      <p role="status" className="p-6 text-xl">
+        {t.loading}
+      </p>
+    );
+  if (country.failed)
+    return (
+      <p role="alert" className="p-6 text-xl">
+        {t.setupFailed}
+      </p>
+    );
+  if (!country.choice || country.editing)
+    return (
+      <div className="mx-auto max-w-md px-5">
+        <Suspense fallback={<p>{t.loading}</p>}>
+          <CountrySetup />
+        </Suspense>
+      </div>
+    );
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
       {!isWelcome && (
-        <header className="flex h-16 shrink-0 items-center">
+        <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 py-2">
           <Link
             to="/"
             className="flex items-center gap-2.5 rounded-xl focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
@@ -21,6 +45,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <img src={symbol.url} alt="" width={40} height={40} className="size-10 shrink-0" />
             <span className="text-xl font-bold">KitchenToKart</span>
           </Link>
+          <button
+            type="button"
+            onClick={country.change}
+            className="flex min-h-12 items-center gap-1 text-sm font-bold"
+          >
+            <Globe aria-hidden className="size-5" />
+            {t.changeCountry}
+          </button>
         </header>
       )}
       <main className="flex flex-1 flex-col">{children}</main>
@@ -38,12 +70,13 @@ function BottomBar() {
     { to: "/", label: t.navHome, Icon: House },
     { to: "/ask", label: t.navAsk, Icon: Mic },
     { to: "/which-app", label: t.navCompare, Icon: ChartNoAxesColumn },
+    { to: "/papers", label: t.navPapers, Icon: ListChecks },
     { to: "/kitchen", label: t.navKitchen, Icon: CookingPot },
   ] as const;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto grid h-20 max-w-md grid-cols-4 px-2">
+      <ul className="mx-auto grid h-20 max-w-md grid-cols-5 px-2">
         {items.map(({ to, label, Icon }) => (
           <li key={to}>
             <Link
@@ -51,7 +84,7 @@ function BottomBar() {
               activeOptions={{ exact: true }}
               className="group flex h-full flex-col items-center justify-center gap-1 rounded-2xl text-sm leading-tight font-semibold focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset"
             >
-              <span className="flex h-9 w-16 items-center justify-center rounded-full transition-colors group-data-[status=active]:bg-primary">
+              <span className="flex h-9 w-12 items-center justify-center rounded-full transition-colors group-data-[status=active]:bg-primary">
                 <Icon aria-hidden className="size-7" />
               </span>
               {label}

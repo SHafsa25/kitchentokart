@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Lang, Messages } from "./i18n";
 
 export const CITIES = ["hyderabad", "riyadh"] as const;
-export type City = (typeof CITIES)[number];
+export type City = string;
 
 export const CURRENCY: Record<City, "INR" | "SAR"> = { hyderabad: "INR", riyadh: "SAR" };
 
@@ -18,20 +18,17 @@ const dishSchema = z.object({
   price: z.number().min(0).max(MAX_AMOUNT).nullable(),
 });
 const dishListSchema = z.array(dishSchema).max(MAX_DISHES);
-export const dishesByCitySchema = z.object({
-  hyderabad: dishListSchema,
-  riyadh: dishListSchema,
-});
+export const dishesByCitySchema = z.record(z.string(), dishListSchema);
 
 export const kitchenSchema = z
   .object({
     name: z.string().trim().min(1).max(MAX_NAME),
-    city: z.enum(CITIES),
+    city: z.string().min(1).max(80),
     dishes: dishesByCitySchema,
   })
   .refine(
     ({ city, dishes }) =>
-      dishes[city].every((dish) => dish.name && dish.cost !== null && dish.price !== null),
+      (dishes[city] ?? []).every((dish) => dish.name && dish.cost !== null && dish.price !== null),
     { message: "Every dish in the chosen city needs a name, a cost and a price" },
   );
 export type Kitchen = z.infer<typeof kitchenSchema>;
@@ -72,7 +69,7 @@ export type DraftErrors = Record<string, keyof Messages>;
 export function findErrors(draft: KitchenDraft): DraftErrors {
   const errors: DraftErrors = {};
   if (!draft.name.trim()) errors["cook-name"] = "needName";
-  for (const dish of draft.dishes[draft.city]) {
+  for (const dish of draft.dishes[draft.city] ?? []) {
     if (isBlankDish(dish)) continue;
     if (!dish.name.trim()) errors[`${dish.id}-name`] = "needDishName";
     if (parseAmount(dish.cost) === null) errors[`${dish.id}-cost`] = "needAmount";
@@ -93,10 +90,9 @@ export function toKitchen(draft: KitchenDraft): Kitchen {
   return {
     name: draft.name.trim(),
     city: draft.city,
-    dishes: {
-      hyderabad: convert(draft.dishes.hyderabad),
-      riyadh: convert(draft.dishes.riyadh),
-    },
+    dishes: Object.fromEntries(
+      Object.entries(draft.dishes).map(([city, dishes]) => [city, convert(dishes)]),
+    ),
   };
 }
 
@@ -115,8 +111,11 @@ export function toDraft(kitchen: Kitchen | null): KitchenDraft {
     name: kitchen?.name ?? "",
     city: kitchen?.city ?? "hyderabad",
     dishes: {
-      hyderabad: convert(kitchen?.dishes.hyderabad),
-      riyadh: convert(kitchen?.dishes.riyadh),
+      ...Object.fromEntries(
+        Object.entries(kitchen?.dishes ?? {}).map(([city, dishes]) => [city, convert(dishes)]),
+      ),
+      hyderabad: convert(kitchen?.dishes["hyderabad"]),
+      riyadh: convert(kitchen?.dishes["riyadh"]),
     },
   };
 }
@@ -152,7 +151,7 @@ const SAMPLES: Record<City, { name: Record<Lang, string>; cost: number; price: n
 };
 
 export function sampleDishes(city: City, lang: Lang): DraftDish[] {
-  return SAMPLES[city].map(({ name, cost, price }) =>
+  return (SAMPLES[city] ?? []).map(({ name, cost, price }) =>
     newDish({ name: name[lang], cost: String(cost), price: String(price) }),
   );
 }

@@ -37,3 +37,6 @@ use the editor.
 - **Use logical CSS (`ps-`, `me-`, `text-start`)**, and flip directional icons with `rtl:`. Why: Arabic is right to left.
 
 - **Advice uses direct Gemini REST, never the Gateway.** Read GEMINI_API_KEY inside the server handler; keep advice locked to the browser owner key and fee data public/read-only, because there is no sign-in. No paid-model fallback.
+
+- Country setup and paperwork use read-only catalog tables and owner-key-scoped POST functions for private device choices and ticks; validate country/city/language relationships server-side so future catalog rows do not require a new setup screen.
+- Filter contact-bearing AI sentences before saving, displaying or speaking them; only help_contacts supplies contact actions, including historical advice.

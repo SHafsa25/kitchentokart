@@ -38,6 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCountry, useCatalog } from "@/hooks/use-country";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   CITIES,
@@ -123,9 +124,14 @@ function KitchenPage() {
 
 function KitchenForm({ initial }: { initial: KitchenDraft }) {
   const { t, lang, dir } = useI18n();
+  const { choice, change } = useCountry();
+  const catalog = useCatalog();
   const queryClient = useQueryClient();
   const save = useServerFn(saveKitchen);
-  const [draft, setDraft] = useState(initial);
+  const [draft, setDraft] = useState({ ...initial, city: choice?.city_id ?? initial.city });
+  useEffect(() => {
+    setDraft((d) => ({ ...d, city: choice?.city_id ?? d.city }));
+  }, [choice?.city_id]);
   const [showErrors, setShowErrors] = useState(false);
   const [askReplace, setAskReplace] = useState(false);
   const [savedDraft, setSavedDraft] = useState<KitchenDraft | null>(null);
@@ -144,7 +150,8 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
   }, [queryClient, draft]);
 
   const { city } = draft;
-  const dishes = draft.dishes[city];
+  const dishes = draft.dishes[city] ?? [];
+  const currency = catalog.countries.find((c) => c.id === choice?.country_id)?.currency_id ?? "INR";
   const errors = showErrors ? findErrors(draft) : {};
   const errorText = (id: string) => {
     const key = errors[id];
@@ -160,7 +167,7 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
   function updateDishes(change: (dishes: DraftDish[]) => DraftDish[]) {
     update((current) => ({
       ...current,
-      dishes: { ...current.dishes, [city]: change(current.dishes[city]) },
+      dishes: { ...current.dishes, [city]: change(current.dishes[city] ?? []) },
     }));
   }
 
@@ -223,36 +230,16 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
         )}
       </Field>
 
-      <Field id="cook-city" label={t.city} Icon={MapPin}>
-        {(aria) => (
-          <Select
-            dir={dir}
-            value={city}
-            onValueChange={(value) => {
-              const next = CITIES.find((option) => option === value);
-              if (next) update((current) => ({ ...current, city: next }));
-            }}
-          >
-            <SelectTrigger
-              {...aria}
-              className={`${FIELD_CLASS} [&>svg]:size-7 [&>svg]:opacity-100`}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-2xl">
-              {CITIES.map((option) => (
-                <SelectItem
-                  key={option}
-                  value={option}
-                  className="min-h-14 rounded-xl ps-4 pe-10 text-xl"
-                >
-                  {cityName[option]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </Field>
+      <div className="rounded-2xl border-2 bg-card p-4">
+        <p className="flex items-center gap-2 text-xl font-bold">
+          <MapPin aria-hidden />
+          {city === "riyadh" ? t.cityRiyadh : city === "hyderabad" ? t.cityHyderabad : city} ·{" "}
+          {currency}
+        </p>
+        <Button type="button" variant="ghost" size="touch" onClick={change}>
+          {t.changeCountry}
+        </Button>
+      </div>
 
       <Button
         type="button"
@@ -277,7 +264,7 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
             key={dish.id}
             dish={dish}
             number={index + 1}
-            currency={CURRENCY[city]}
+            currency={currency}
             errorText={errorText}
             onChange={(values) =>
               updateDishes((list) =>
