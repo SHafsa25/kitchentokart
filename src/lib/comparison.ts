@@ -12,6 +12,11 @@ export const feeSchema = z.object({
   demo_rate: z.number(),
   source_url: z.url(),
   last_checked: z.string(),
+  gst_on_commission_pct: z.number().default(0),
+  payment_fee_pct: z.number().default(0),
+  tds_pct: z.number().default(0),
+  delivery_paid_by: z.string().default("customer"),
+  is_public: z.boolean().default(false),
 });
 export type Fee = z.infer<typeof feeSchema>;
 export const ratesSchema = z.record(z.string(), z.number().min(0).max(100));

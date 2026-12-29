@@ -40,3 +40,5 @@ use the editor.
 
 - Country setup and paperwork use read-only catalog tables and owner-key-scoped POST functions for private device choices and ticks; validate country/city/language relationships server-side so future catalog rows do not require a new setup screen.
 - Filter contact-bearing AI sentences before saving, displaying or speaking them; only help_contacts supplies contact actions, including historical advice.
+
+- All detailed payout, fair-price, break-even and monthly figures use the shared client-safe money calculator. Guided answers stay in city-keyed private choices and immutable report snapshots in advice history; generated prose never supplies numeric table values. Why: rates and currencies cannot leak between cities or be changed by AI.

@@ -29,6 +29,13 @@
       "when": 1798543787526,
       "tag": "0003_catalog_city_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798567117422,
+      "tag": "0004_guided_money_coach",
+      "breakpoints": true
     }
   ]
 }

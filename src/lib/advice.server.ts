@@ -24,7 +24,7 @@ export async function loadFees() {
   const { data, error } = await client
     .from("delivery_fees")
     .select(
-      "id,city,country_code,currency,app_name,commission_low,commission_high,demo_rate,source_url,last_checked",
+      "id,city,country_code,currency,app_name,commission_low,commission_high,demo_rate,source_url,last_checked,gst_on_commission_pct,payment_fee_pct,tds_pct,delivery_paid_by,is_public",
     )
     .order("app_name")
     .limit(200);

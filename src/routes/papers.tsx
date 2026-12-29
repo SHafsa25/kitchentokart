@@ -9,6 +9,9 @@ import { getPapers, saveTick } from "@/lib/catalog.functions";
 import { getOwnerKey } from "@/lib/owner-key";
 import type { Messages } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { useCoachData } from "@/hooks/use-coach";
+import { useSavedKitchen } from "@/hooks/use-advice";
+import { readiness } from "@/lib/money";
 export const Route = createFileRoute("/papers")({
   head: () => ({
     meta: [
@@ -53,6 +56,8 @@ function Papers() {
       });
     },
   });
+  const coach = useCoachData(),
+    kitchen = useSavedKitchen();
   const label = (k: string) => t[k as keyof Messages] ?? k;
   const locale = { en: "en-IN", te: "te-IN", hi: "hi-IN", ar: "ar-SA" }[lang];
   return (
@@ -74,6 +79,59 @@ function Papers() {
         </div>
       ) : (
         <>
+          {coach.fees.data &&
+            kitchen.data !== undefined &&
+            (() => {
+              const city = choice?.city_id ?? "hyderabad";
+              const dishes = kitchen.data?.dishes[city] ?? [];
+              const ticks = q.data.papers.map((p) =>
+                q.data.ticks.some((x) => x.requirement_id === p.id && x.done),
+              );
+              const ready = readiness(
+                Boolean(choice),
+                dishes,
+                coach.fees.data.filter((f) => f.city === city),
+                coach.profile.data?.rates ?? {},
+                coach.profile.data?.packaging ?? (city === "riyadh" ? 1 : 10),
+                ticks,
+              );
+              const items = [
+                t.chooseCity,
+                t.threeDishes,
+                t.allProfitable,
+                ...q.data.papers.map((p) => label(p.title_key)),
+              ];
+              return (
+                <section
+                  className="flex items-center gap-4 rounded-3xl border-2 border-primary bg-card p-5"
+                  aria-label={t.readyScore}
+                >
+                  <div
+                    role="progressbar"
+                    aria-label={t.readyScore}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={ready.score}
+                    className="grid size-28 shrink-0 place-items-center rounded-full text-2xl font-extrabold"
+                    style={{
+                      background: `conic-gradient(var(--primary) ${ready.score * 3.6}deg, var(--muted) 0deg)`,
+                    }}
+                  >
+                    <span className="grid size-20 place-items-center rounded-full bg-card">
+                      {ready.score}%
+                    </span>
+                  </div>
+                  <div className="min-w-0 space-y-2">
+                    <h2 className="text-2xl font-bold">{t.readyScore}</h2>
+                    <p className="text-lg">
+                      {ready.next === -1
+                        ? t.readyDone
+                        : `${t.nextStep}: ${items[ready.next] ?? ""}`}
+                    </p>
+                  </div>
+                </section>
+              );
+            })()}
           {q.data.papers.map((p) => (
             <article key={p.id} className="space-y-3 rounded-3xl border-2 bg-card p-5">
               <label className="flex items-start gap-3 text-xl font-bold">

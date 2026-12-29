@@ -58,6 +58,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -79,6 +80,7 @@
 
 :root {
   --radius: 1.25rem;
+  --warning: oklch(0.96 0.095 95);
   /* Brand: charcoal #2B2B2B and orange #F26B1D, taken from the logo, on warm off-white. */
   --background: oklch(0.9898 0.0079 73.75);
   --foreground: oklch(0.2891 0 0);

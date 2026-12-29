@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           id: string
           language: string
+          money_report: Json | null
           owner_key: string
           question: string
           status: string
@@ -32,6 +33,7 @@ export type Database = {
           created_at?: string
           id?: string
           language: string
+          money_report?: Json | null
           owner_key: string
           question: string
           status?: string
@@ -42,6 +44,7 @@ export type Database = {
           created_at?: string
           id?: string
           language?: string
+          money_report?: Json | null
           owner_key?: string
           question?: string
           status?: string
@@ -188,10 +191,15 @@ export type Database = {
           commission_low: number | null
           country_code: string
           currency: string
+          delivery_paid_by: string
           demo_rate: number
+          gst_on_commission_pct: number
           id: string
+          is_public: boolean
           last_checked: string
+          payment_fee_pct: number
           source_url: string
+          tds_pct: number
         }
         ComputedFields: never
         Insert: {
@@ -201,10 +209,15 @@ export type Database = {
           commission_low?: number | null
           country_code: string
           currency: string
+          delivery_paid_by?: string
           demo_rate: number
+          gst_on_commission_pct?: number
           id?: string
+          is_public?: boolean
           last_checked: string
+          payment_fee_pct?: number
           source_url: string
+          tds_pct?: number
         }
         Update: {
           app_name?: string
@@ -213,16 +226,22 @@ export type Database = {
           commission_low?: number | null
           country_code?: string
           currency?: string
+          delivery_paid_by?: string
           demo_rate?: number
+          gst_on_commission_pct?: number
           id?: string
+          is_public?: boolean
           last_checked?: string
+          payment_fee_pct?: number
           source_url?: string
+          tds_pct?: number
         }
         Relationships: []
       }
       device_choices: {
         Row: {
           city_id: string
+          coach_answers: NonNullable<Json>
           country_id: string
           language_id: string
           owner_key: string
@@ -231,6 +250,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           city_id: string
+          coach_answers?: NonNullable<Json>
           country_id: string
           language_id: string
           owner_key: string
@@ -238,6 +258,7 @@ export type Database = {
         }
         Update: {
           city_id?: string
+          coach_answers?: NonNullable<Json>
           country_id?: string
           language_id?: string
           owner_key?: string
@@ -375,6 +396,37 @@ export type Database = {
           native_name?: string
           speech_locale?: string
           status?: string
+        }
+        Relationships: []
+      }
+      listing_steps: {
+        Row: {
+          app_name: string
+          country_code: string
+          id: string
+          last_checked: string
+          source_url: string
+          step_number: number
+          text_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name: string
+          country_code: string
+          id?: string
+          last_checked?: string
+          source_url: string
+          step_number: number
+          text_key: string
+        }
+        Update: {
+          app_name?: string
+          country_code?: string
+          id?: string
+          last_checked?: string
+          source_url?: string
+          step_number?: number
+          text_key?: string
         }
         Relationships: []
       }

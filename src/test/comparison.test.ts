@@ -29,6 +29,11 @@ const fee: Fee = {
   demo_rate: 22,
   source_url: "https://www.zomato.com",
   last_checked: "2026-12-16",
+  gst_on_commission_pct: 0,
+  payment_fee_pct: 0,
+  tds_pct: 0,
+  delivery_paid_by: "customer",
+  is_public: false,
 };
 describe("estimated profit per plate", () => {
   it("subtracts cost and percentage commission from the selling price", () => {

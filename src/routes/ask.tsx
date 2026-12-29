@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { GuidedCoach } from "@/components/guided-coach";
+import { MoneyReport } from "@/components/money-report";
+import { useAskCoach } from "@/hooks/use-coach";
+import { needsGuidance, reportSchema } from "@/lib/money";
 import { AdviceCard } from "@/components/advice-card";
 import { useAdvice } from "@/hooks/use-advice";
 import { isLang } from "@/lib/i18n";
@@ -41,6 +45,8 @@ export const Route = createFileRoute("/ask")({
 function Ask() {
   const { t, lang } = useI18n();
   const { mutation, history } = useAdvice();
+  const coach = useAskCoach();
+  const [guided, setGuided] = useState(false);
   const speech = useSpeech(LANG_INFO[lang].speech);
   const listening = speech.phase === "listening";
   const recording = speech.phase !== "idle";
@@ -80,8 +86,11 @@ function Ask() {
       box.current?.focus();
       return;
     }
-    if (mutation.isPending) return;
-    mutation.mutate({ question });
+    if (mutation.isPending || coach.isPending) return;
+    const guide = needsGuidance(question);
+    setGuided(guide);
+    coach.reset();
+    if (!guide) mutation.mutate({ question });
     setSent((previous) => ({ id: (previous?.id ?? 0) + 1, question }));
     setText("");
   }
@@ -188,7 +197,12 @@ function Ask() {
           className="field-sizing-content max-h-60 resize-none min-h-20 rounded-2xl border-2 bg-card px-4 py-3 text-xl leading-snug focus-visible:ring-3 md:text-xl"
         />
         <p className="mt-3 text-sm text-muted-foreground">{t.aiPrivacy}</p>
-        <Button type="submit" size="big" className="mt-3" disabled={mutation.isPending}>
+        <Button
+          type="submit"
+          size="big"
+          className="mt-3"
+          disabled={mutation.isPending || coach.isPending}
+        >
           <Send aria-hidden className="rtl:-scale-x-100" />
           {mutation.isPending ? t.aiThinking : t.send}
         </Button>
@@ -200,7 +214,24 @@ function Ask() {
             <p className="ms-10 rounded-3xl rounded-ee-md bg-foreground px-5 py-3 text-lg leading-snug break-words whitespace-pre-wrap text-background">
               {sent.question}
             </p>
-            {mutation.isPending ? (
+            {guided ? (
+              coach.data ? (
+                <MoneyReport
+                  key={coach.data.id}
+                  report={coach.data.report}
+                  explanation={coach.data.explanation}
+                  language={coach.data.language}
+                />
+              ) : (
+                <>
+                  <GuidedCoach
+                    pending={coach.isPending}
+                    onComplete={(answers) => coach.mutate({ question: sent.question, answers })}
+                  />
+                  {coach.isError && <p role="alert">{t.saveFailed}</p>}
+                </>
+              )
+            ) : mutation.isPending ? (
               <p role="status" className="text-xl">
                 {t.aiThinking}
               </p>
@@ -215,21 +246,35 @@ function Ask() {
         )}
       </div>
       {history.data?.some(
-        (item) => item.answer && item.id !== (mutation.data?.ok ? mutation.data.id : null),
+        (item) =>
+          (item.answer || item.money_report) &&
+          item.id !== coach.data?.id &&
+          item.id !== (mutation.data?.ok ? mutation.data.id : null),
       ) && (
         <section className="mt-6 space-y-4">
           <h2 className="text-xl font-bold">{t.previousAdvice}</h2>
           {history.data
             .filter(
-              (item) => item.answer && item.id !== (mutation.data?.ok ? mutation.data.id : null),
+              (item) =>
+                (item.answer || item.money_report) &&
+                item.id !== coach.data?.id &&
+                item.id !== (mutation.data?.ok ? mutation.data.id : null),
             )
             .map((item) => (
               <div key={item.id} className="space-y-2">
                 <p className="text-lg break-words">{item.question}</p>
-                <AdviceCard
-                  answer={item.answer!}
-                  language={isLang(item.language) ? item.language : lang}
-                />
+                {reportSchema.safeParse(item.money_report).success ? (
+                  <MoneyReport
+                    report={reportSchema.parse(item.money_report)}
+                    explanation={item.answer ?? ""}
+                    language={isLang(item.language) ? item.language : lang}
+                  />
+                ) : (
+                  <AdviceCard
+                    answer={item.answer!}
+                    language={isLang(item.language) ? item.language : lang}
+                  />
+                )}
               </div>
             ))}
         </section>

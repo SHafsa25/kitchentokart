@@ -1,6 +1,6 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChartNoAxesColumn,
   CircleAlert,
@@ -10,16 +10,18 @@ import {
   Percent,
   Sparkles,
 } from "lucide-react";
-import { AdviceCard } from "@/components/advice-card";
+import { MoneyReport } from "@/components/money-report";
+import { CostTable } from "@/components/cost-table";
+import { useAskCoach, useCoachData, useSaveCoach } from "@/hooks/use-coach";
 import { Field, FIELD_CLASS } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCountry } from "@/hooks/use-country";
 import { useI18n } from "@/hooks/use-i18n";
-import { useAdvice, useSavedKitchen } from "@/hooks/use-advice";
+import { useSavedKitchen } from "@/hooks/use-advice";
 import { getFees } from "@/lib/advice.functions";
-import { makesProfit, profitPerPlate, type Fee, type Rates } from "@/lib/comparison";
-import { parseAmount, type Kitchen } from "@/lib/kitchen";
+import { type Fee, type Rates } from "@/lib/comparison";
+import { parseAmount } from "@/lib/kitchen";
 
 const feesOptions = () =>
   queryOptions({ queryKey: ["delivery-fees"], queryFn: () => getFees(), staleTime: 60000 });
@@ -62,13 +64,32 @@ function WhichApp() {
   const { t } = useI18n();
   const { data: fees } = useSuspenseQuery(feesOptions());
   const kitchen = useSavedKitchen();
-  const { mutation } = useAdvice();
+  const mutation = useAskCoach();
   const [rates, setRates] = useState<Rates>({});
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const { choice } = useCountry();
+  const coach = useCoachData();
+  const saveCoach = useSaveCoach();
   const city = choice?.city_id ?? "hyderabad";
   const visibleFees = fees.filter((fee) => fee.city === city);
   const hasDishes = Boolean(kitchen.data?.dishes[city]?.length);
+  const contract = coach.profile.data?.rates ?? {};
+  const effective = Object.fromEntries(
+    Object.entries({ ...contract, ...rates }).filter(([id]) =>
+      visibleFees.some((f) => f.id === id),
+    ),
+  );
+  const [packagingDraft, setPackagingDraft] = useState<string | null>(null);
+  useEffect(() => {
+    setRates({});
+    setInvalid({});
+    setPackagingDraft(null);
+    mutation.reset();
+  }, [city]);
+  const packaging =
+    packagingDraft === null
+      ? (coach.profile.data?.packaging ?? (city === "riyadh" ? 1 : 10))
+      : (parseAmount(packagingDraft) ?? 0);
   return (
     <div className="space-y-5 pt-2">
       <h1 className="flex items-center gap-3 text-3xl font-extrabold">
@@ -102,19 +123,72 @@ function WhichApp() {
               </Button>
             </div>
           )}
-          <p className="text-sm text-muted-foreground">{t.feeNote}</p>
+          <p className="rounded-2xl bg-warning p-4 text-lg">
+            {city === "riyadh" ? t.saudiWarning : t.exampleWarning}
+          </p>
+          <label className="block text-lg font-bold">
+            {t.packaging} ({city === "riyadh" ? "SAR" : "INR"})
+            <Input
+              inputMode="decimal"
+              value={packagingDraft ?? String(packaging)}
+              onChange={(e) => setPackagingDraft(e.target.value)}
+              className="mt-2 h-14 text-xl"
+            />
+          </label>
+          {packagingDraft !== null && parseAmount(packagingDraft) === null && (
+            <p role="alert">{t.needAmount}</p>
+          )}
           {visibleFees.length === 0 && <p>{t.noFees}</p>}
           {visibleFees.map((fee) => (
             <FeeCard
-              key={`${city}-${fee.id}`}
+              key={`${city}-${fee.id}-${contract[fee.id] ?? "example"}`}
               fee={fee}
-              kitchen={kitchen.data ? { ...kitchen.data, city } : null}
+              initialRate={contract[fee.id]}
               onRate={(rate) => {
                 setInvalid((previous) => ({ ...previous, [fee.id]: rate === null }));
                 if (rate !== null) setRates((previous) => ({ ...previous, [fee.id]: rate }));
               }}
             />
           ))}
+          {(kitchen.data?.dishes[city] ?? []).map((dish, index) =>
+            dish.cost !== null && dish.price !== null ? (
+              <CostTable
+                key={`${index}-${dish.name}`}
+                dish={{ name: dish.name, cost: dish.cost, price: dish.price }}
+                fees={visibleFees}
+                rates={effective}
+                packaging={packaging}
+              />
+            ) : null,
+          )}
+          {(Object.keys(rates).length > 0 || packagingDraft !== null) && hasDishes && (
+            <Button
+              size="big"
+              variant="outline"
+              disabled={
+                saveCoach.isPending ||
+                Object.values(invalid).some(Boolean) ||
+                (packagingDraft !== null && parseAmount(packagingDraft) === null)
+              }
+              onClick={() => {
+                const dish = kitchen.data?.dishes[city]?.find(
+                  (d) => d.cost !== null && d.price !== null,
+                );
+                if (dish)
+                  saveCoach.mutate({
+                    selling: coach.profile.data?.selling ?? [],
+                    dish: { name: dish.name, cost: dish.cost!, price: dish.price! },
+                    packaging,
+                    rates: effective,
+                  });
+              }}
+            >
+              <Percent aria-hidden />
+              {saveCoach.isPending ? t.saving : t.save}
+            </Button>
+          )}
+          {saveCoach.isSuccess && <p role="status">{t.saved}</p>}
+          {saveCoach.isError && <p role="alert">{t.saveFailed}</p>}
           <p className="text-sm text-muted-foreground">{t.aiPrivacy}</p>
           <Button
             size="big"
@@ -122,20 +196,38 @@ function WhichApp() {
               !hasDishes ||
               !visibleFees.length ||
               Object.values(invalid).some(Boolean) ||
-              mutation.isPending
+              mutation.isPending ||
+              (packagingDraft !== null && parseAmount(packagingDraft) === null)
             }
-            onClick={() =>
-              mutation.mutate({ question: t.compareQuestion, comparison: true, rates })
-            }
+            onClick={() => {
+              const dish = kitchen.data?.dishes[city]?.find(
+                (d) => d.cost !== null && d.price !== null,
+              );
+              if (dish)
+                mutation.mutate({
+                  question: t.compareQuestion,
+                  answers: {
+                    selling: coach.profile.data?.selling ?? [],
+                    rates: effective,
+                    packaging,
+                    dish: { name: dish.name, cost: dish.cost!, price: dish.price! },
+                  },
+                });
+            }}
           >
             <Sparkles aria-hidden />
             {mutation.isPending ? t.aiThinking : t.askCompare}
           </Button>
           <div aria-live="polite">
-            {mutation.data?.ok ? (
-              <AdviceCard answer={mutation.data.answer} language={mutation.data.language} />
-            ) : mutation.isError || (mutation.data && !mutation.data.ok) ? (
-              <p role="alert" className="rounded-2xl bg-secondary p-4 text-lg">
+            {mutation.data ? (
+              <MoneyReport
+                key={mutation.data.id}
+                report={mutation.data.report}
+                explanation={mutation.data.explanation}
+                language={mutation.data.language}
+              />
+            ) : mutation.isError ? (
+              <p role="alert" className="rounded-2xl bg-warning p-4 text-lg">
                 {t.aiFailed}
               </p>
             ) : null}
@@ -147,26 +239,21 @@ function WhichApp() {
 }
 function FeeCard({
   fee,
-  kitchen,
+  initialRate,
   onRate,
 }: {
   fee: Fee;
-  kitchen: Kitchen | null;
+  initialRate: number | undefined;
   onRate: (rate: number | null) => void;
 }) {
   const { t, lang } = useI18n();
-  const [value, setValue] = useState(String(fee.demo_rate));
+  const [value, setValue] = useState(String(initialRate ?? fee.demo_rate));
+  const [entered, setEntered] = useState(false);
   const parsed = parseAmount(value);
   const rate = parsed !== null && parsed <= 100 ? parsed : null;
   const locale = { en: "en-IN", te: "te-IN", hi: "hi-IN", ar: "ar-SA" }[lang];
   const number = (amount: number) =>
     new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(amount);
-  const money = (amount: number) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: fee.currency,
-      maximumFractionDigits: 2,
-    }).format(amount);
   return (
     <article className="space-y-4 rounded-3xl border-2 border-border bg-card p-5">
       <h2 className="text-2xl font-bold" dir="ltr">
@@ -177,7 +264,11 @@ function FeeCard({
           ? t.unpublished
           : `${t.knownRange}: ${number(fee.commission_low)}–${number(fee.commission_high)}%`}
       </p>
-      <p className="text-sm text-muted-foreground">{t.estimate}</p>
+      <p
+        className={`rounded-xl p-3 text-base font-bold ${initialRate === undefined ? "bg-secondary" : "bg-success/10"}`}
+      >
+        {initialRate === undefined && !entered ? t.exampleRate : t.contractRate}
+      </p>
       <Field
         id={`rate-${fee.id}`}
         label={`${t.commission} — ${fee.app_name}`}
@@ -199,43 +290,6 @@ function FeeCard({
           />
         )}
       </Field>
-      {rate !== null &&
-        (kitchen?.dishes[kitchen.city] ?? []).map((dish, index) => {
-          if (dish.cost === null || dish.price === null) return null;
-          const profit = profitPerPlate(dish.price, dish.cost, rate);
-          const positive = makesProfit(profit);
-          return (
-            <section
-              key={index}
-              className={`space-y-2 rounded-2xl border-2 p-4 ${positive ? "border-success/30 bg-success/5" : "border-destructive/30 bg-destructive/5"}`}
-            >
-              <h3 className="text-xl font-bold break-words">{dish.name}</h3>
-              <p className="text-base">{t.profit}</p>
-              <p
-                className={`text-3xl font-extrabold ${positive ? "text-success" : "text-destructive"}`}
-              >
-                {money(profit)}
-              </p>
-              <p className={`text-lg font-bold ${positive ? "text-success" : "text-destructive"}`}>
-                {positive ? t.profitable : t.losesMoney}
-              </p>
-              {!positive && <p className="text-base">{t.lossTip}</p>}
-              {fee.commission_low !== null && fee.commission_high !== null && (
-                <div className="space-y-1 border-t pt-2 text-base">
-                  <p>
-                    {t.lowRateProfit} ({number(fee.commission_low)}%):{" "}
-                    {money(profitPerPlate(dish.price, dish.cost, fee.commission_low))}
-                  </p>
-                  <p>
-                    {t.highRateProfit} ({number(fee.commission_high)}%):{" "}
-                    {money(profitPerPlate(dish.price, dish.cost, fee.commission_high))}
-                  </p>
-                </div>
-              )}
-              <p className="text-sm text-muted-foreground">{t.estimate}</p>
-            </section>
-          );
-        })}
       <p className="text-sm">
         {t.lastChecked}:{" "}
         {new Intl.DateTimeFormat(locale, {
@@ -252,7 +306,7 @@ function FeeCard({
         rel="noopener noreferrer"
       >
         <ExternalLink aria-hidden className="size-5 shrink-0" />
-        {t.officialPage}
+        {t.source}
       </a>
     </article>
   );
