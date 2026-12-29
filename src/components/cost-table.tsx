@@ -3,6 +3,7 @@ import { Calculator, TrendingUp } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 import type { Fee, Rates } from "@/lib/comparison";
 import { costBreakdown, fairPrice, monthlyEarnings } from "@/lib/money";
+import { usePlates } from "@/hooks/use-plates";
 import { parseAmount } from "@/lib/kitchen";
 import { Input } from "./ui/input";
 export function CostTable({
@@ -17,8 +18,9 @@ export function CostTable({
   packaging: number;
 }) {
   const { t, lang } = useI18n();
-  const [target, setTarget] = useState(fees[0]?.currency === "SAR" ? "5" : "40"),
-    [plates, setPlates] = useState(1);
+  const [target, setTarget] = useState(fees[0]?.currency === "SAR" ? "5" : "40");
+  const { platesFor, setPlates } = usePlates(fees[0]?.city ?? "");
+  const plates = platesFor(dish.name);
   const locale = { en: "en-IN", te: "te-IN", hi: "hi-IN", ar: "ar-SA" }[lang];
   const money = (n: number) =>
     new Intl.NumberFormat(locale, {
@@ -226,7 +228,7 @@ export function CostTable({
           max={30}
           step={1}
           value={plates}
-          onChange={(e) => setPlates(Number(e.target.value))}
+          onChange={(e) => setPlates(dish.name, Number(e.target.value))}
           className="block h-12 w-full accent-primary"
         />
       </label>

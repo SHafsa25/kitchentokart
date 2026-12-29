@@ -1,4 +1,6 @@
+import { FirstOrder } from "@/components/first-order";
 import { FindExpert } from "@/components/learning-box";
+import { MoneyHelp } from "@/components/money-help";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -133,6 +135,7 @@ function Papers() {
                 </section>
               );
             })()}
+          <FirstOrder />
           {q.data.papers.map((p) => (
             <article key={p.id} className="space-y-3 rounded-3xl border-2 bg-card p-5">
               <label className="flex items-start gap-3 text-xl font-bold">
@@ -185,6 +188,7 @@ function Papers() {
           ))}
           {mutation.isError && <p role="alert">{t.setupFailed}</p>}
           <p className="rounded-2xl bg-secondary p-4 text-lg">{t.legalNote}</p>
+          <MoneyHelp />
           <section id="help" className="scroll-mt-6 space-y-4">
             <h2 className="flex items-center gap-2 text-2xl font-bold">
               <Phone aria-hidden />

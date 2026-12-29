@@ -11,8 +11,9 @@ export async function dashboard(){
  const groups=await Promise.all((counts.data??[]).slice(0,30).map(async(g)=>{const r=await db.from("ai_advice").select("id,question,answer,language,city,reported,priority").eq("topic",g.topic).eq("country_code",g.country_code).eq("status","pending").order("reported",{ascending:false}).order("priority",{ascending:false}).order("created_at").order("id").limit(20);if(r.error)throw new Error("Questions unavailable");return {...g,items:r.data.map(q=>({...q,question:safeAdvice(q.question),answer:safeAdvice(q.answer??"")}))};}));
  const fairness=await db.rpc("review_fairness");
  const history=await db.from("expert_audit").select("id,expert_id,action,topic,country_code,before_answers,after_answers,created_at").order("created_at",{ascending:false}).limit(50);
+ const progress=await db.rpc("cook_progress_impact");if(progress.error)throw new Error("Impact unavailable");
  const names=await db.from("experts").select("user_id,display_name").limit(100);
- return {groups,fairness:fairness.data??[],history:(history.data??[]).map(h=>({...h,name:names.data?.find(n=>n.user_id===h.expert_id)?.display_name??""})),impact:z.object({total:z.number(),helped:z.number(),as_is:z.number(),edited:z.number()}).parse(impact.data)};
+ return {groups,progress:z.object({cooks:z.number(),know_profit:z.number(),first_orders:z.number(),average_days:z.number().nullable()}).parse(progress.data),fairness:fairness.data??[],history:(history.data??[]).map(h=>({...h,name:names.data?.find(n=>n.user_id===h.expert_id)?.display_name??""})),impact:z.object({total:z.number(),helped:z.number(),as_is:z.number(),edited:z.number()}).parse(impact.data)};
 }
 export async function review(id:string,data:{topic:string;country:string;kind:"as_is"|"edited";answer:string;url?:string|undefined;date?:string|undefined}){
  let answers:Record<string,string>={};

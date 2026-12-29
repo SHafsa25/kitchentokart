@@ -20,7 +20,7 @@ type RecognitionConstructor = new () => Recognition;
 export type SpeechProblem =
   "voiceUnsupported" | "micBlocked" | "micFramed" | "micMissing" | "noSpeech" | "voiceProblem";
 export type SpeechPhase = "idle" | "starting" | "listening";
-function getRecognition() {
+export function getRecognition() {
   const w = window as unknown as {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
@@ -54,7 +54,6 @@ export function useSpeech(speechLang: string) {
   useEffect(() => {
     const available = Boolean(getRecognition());
     setSupported(available);
-    if (!available) setProblem("voiceUnsupported");
     return cancel;
   }, [cancel, speechLang]);
   const start = useCallback(

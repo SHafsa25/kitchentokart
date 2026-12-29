@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sentences } from "./advice-safety";
 import { feeSchema as feeForReport, type Fee, type Rates } from "./comparison";
 export const coachSchema = z.object({
   selling: z.array(z.string().min(1).max(80)).max(10).default([]),
@@ -83,14 +84,13 @@ export function readiness(
   };
 }
 export function needsGuidance(question: string) {
-  return /zomato|swiggy|hunger\s?station|keeta|jahez|biryani|బిర్యానీ|बिरयानी|برياني|sell|list|delivery|profit|commission|అమ్మ|యాప్|లాభ|కమీష|बेच|बेचना|ऐप|मुनाफ|कमीशन|بيع|أبيع|تطبيق|ربح|عمول/iu.test(
+  return /zomato|swiggy|hunger\s?station|keeta|jahez|జొమాటో|స్విగ్గీ|ज़ोमैटो|ज़ोमैटो|जोमैटो|स्विगी|هنقرستيشن|كيتا|biryani|బిర్యాన|बिरयानी|برياني|sell|list|delivery|profit|commission|అమ్మ|యాప్|లాభ|కమీష|बेच|बेचना|ऐप|मुनाफ|कमीशन|بيع|أبيع|تطبيق|ربح|عمول/iu.test(
     question,
   );
 }
 export function safeExplanation(text: string) {
   // Numbers belong only to the calculated table, never to generated prose.
-  return text
-    .split(/\n|(?<=[.!?؟])\s+/)
+  return sentences(text)
     .filter(
       (line) =>
         !/\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|percent)\b|సున్నా|ఒకటి|రెండు|మూడు|నాలుగు|ఐదు|శాతం|వంద|వెయ్యి|शून्य|एक|दो|तीन|चार|पाँच|प्रतिशत|सौ|हज़ार|صفر|واحد|اثنان|ثلاثة|أربعة|خمسة|مئة|ألف|بالمئة/iu.test(
@@ -135,3 +135,42 @@ export const reportSchema = z.object({
     }),
   ),
 });
+
+export type PlanRow = {
+  name: string;
+  cost: number;
+  price: number;
+  apps: string[];
+  profit: number;
+  plates: number;
+  monthly: number;
+};
+/** One line per dish for the business plan: the app that leaves the most, and what that adds up to. */
+export function planRows(
+  dishes: { name: string; cost: number | null; price: number | null }[],
+  fees: Fee[],
+  rates: Rates,
+  packaging: number,
+  platesFor: (dish: string) => number,
+): PlanRow[] {
+  return dishes.flatMap(({ name, cost, price }) => {
+    if (cost === null || price === null || !fees.length) return [];
+    const options = fees.map((fee) => ({
+      app: fee.app_name,
+      profit: costBreakdown(price, cost, packaging, fee, rates[fee.id] ?? fee.demo_rate).profit,
+    }));
+    const profit = Math.max(...options.map((o) => o.profit));
+    const plates = platesFor(name);
+    return [
+      {
+        name,
+        cost,
+        price,
+        profit,
+        plates,
+        apps: options.filter((o) => o.profit === profit).map((o) => o.app),
+        monthly: monthlyEarnings(profit, plates),
+      },
+    ];
+  });
+}

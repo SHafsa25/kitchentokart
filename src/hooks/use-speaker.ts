@@ -20,9 +20,12 @@ export function useSpeaker(text: string, language: string) {
     const update = () => setVoice(pickVoice(synth.getVoices(), language) ?? null);
     update();
     setFailed(false);
-    synth.addEventListener("voiceschanged", update);
+    // Older iPhones have no "voiceschanged" event and fill the list a moment later.
+    synth.addEventListener?.("voiceschanged", update);
+    const retries = [250, 1000, 3000].map((wait) => setTimeout(update, wait));
     return () => {
-      synth.removeEventListener("voiceschanged", update);
+      retries.forEach(clearTimeout);
+      synth.removeEventListener?.("voiceschanged", update);
       synth.cancel();
     };
   }, [language]);

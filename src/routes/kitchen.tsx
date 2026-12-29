@@ -1,13 +1,15 @@
 import { DeleteData } from "@/components/privacy-controls";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useHydrated } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   CircleAlert,
   CircleCheck,
   CookingPot,
+  FileText,
   LoaderCircle,
   MapPin,
+  MessageSquareReply,
   Plus,
   RotateCcw,
   Save,
@@ -19,6 +21,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { DishCard } from "@/components/dish-card";
+import { PhotoDish } from "@/components/photo-dish";
 import { Field, FIELD_CLASS } from "@/components/field";
 import {
   AlertDialog,
@@ -195,6 +198,16 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
     requestAnimationFrame(() => document.getElementById(`${dish.id}-name`)?.focus());
   }
 
+  // A dish from a photo is already complete, so it is saved at once when the rest of the form is.
+  function addPhotoDish(dish: DraftDish) {
+    const next = {
+      ...draft,
+      dishes: { ...draft.dishes, [city]: [...dishes.filter((d) => !isBlankDish(d)), dish] },
+    };
+    setDraft(next);
+    trySave(next);
+  }
+
   function loadSample() {
     updateDishes(() => sampleDishes(city, lang));
     setShowErrors(false);
@@ -202,13 +215,17 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const [firstError] = Object.keys(findErrors(draft));
+    trySave(draft);
+  }
+
+  function trySave(current: KitchenDraft) {
+    const [firstError] = Object.keys(findErrors(current));
     setShowErrors(true);
     if (firstError) {
-      document.getElementById(firstError)?.focus();
+      requestAnimationFrame(() => document.getElementById(firstError)?.focus());
       return;
     }
-    mutation.mutate(draft);
+    mutation.mutate(current);
   }
 
   const hasErrors = Object.keys(errors).length > 0;
@@ -275,6 +292,7 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
             onRemove={() => removeDish(dish)}
           />
         ))}
+        {dishes.length < MAX_DISHES && <PhotoDish currency={currency} onAdd={addPhotoDish} />}
         {dishes.length < MAX_DISHES && (
           <Button
             type="button"
@@ -309,6 +327,18 @@ function KitchenForm({ initial }: { initial: KitchenDraft }) {
         </div>
       </div>
 
+      <Button asChild size="big" variant="secondary">
+        <Link to="/plan">
+          <FileText aria-hidden />
+          {t.makePlan}
+        </Link>
+      </Button>
+      <Button asChild size="big" variant="secondary">
+        <Link to="/reply">
+          <MessageSquareReply aria-hidden className="rtl:-scale-x-100" />
+          {t.replyTool}
+        </Link>
+      </Button>
       <DeleteData/>
       <AlertDialog open={askReplace} onOpenChange={setAskReplace}>
         <AlertDialogContent className="w-[calc(100%_-_2.5rem)] max-w-sm rounded-3xl sm:rounded-3xl">

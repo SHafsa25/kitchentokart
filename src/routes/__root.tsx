@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider, useI18n } from "@/hooks/use-i18n";
 import { readLang } from "@/lib/lang-cookie";
+import { readLowData } from "@/lib/low-data";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -70,9 +71,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Read on every request so the first paint is already in the cook's language and direction.
-  beforeLoad: () => ({ lang: readLang() }),
+  beforeLoad: () => ({ lang: readLang(), lowData: readLowData() }),
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogOptions()),
-  head: () => ({
+  head: ({ match }) => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
     // twitter:image here: every page without its own would inherit the root's preview image.
@@ -99,12 +100,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=Baloo+Bhaijaan+2:wght@400..800&family=Baloo+Tammudu+2:wght@400..800&display=swap",
-      },
+      // Low data mode uses the phone's own letters instead of downloading some.
+      ...(match.context.lowData
+        ? []
+        : [
+            { rel: "preconnect", href: "https://fonts.googleapis.com" },
+            { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" as const },
+            {
+              rel: "stylesheet",
+              href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=Baloo+Bhaijaan+2:wght@400..800&family=Baloo+Tammudu+2:wght@400..800&display=swap",
+            },
+          ]),
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },

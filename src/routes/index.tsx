@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Languages } from "lucide-react";
+import { ArrowRight, Check, Languages, MessageSquareReply } from "lucide-react";
 
 import logo from "@/assets/kitchentokart-logo.webp.asset.json";
+import { ComingUp } from "@/components/coming-up";
 import { Button } from "@/components/ui/button";
+import { useLowData } from "@/hooks/use-low-data";
 import { useI18n } from "@/hooks/use-i18n";
 import { LANG_INFO, LANGS } from "@/lib/i18n";
 import { useCountry, useSaveChoices } from "@/hooks/use-country";
@@ -32,17 +34,20 @@ function Welcome() {
   const { t, lang, setLang } = useI18n();
   const country = useCountry();
   const saveChoice = useSaveChoices();
+  const { lowData } = useLowData();
 
   return (
     <div className="flex flex-1 flex-col pt-6">
-      <img
-        src={logo.url}
-        alt=""
-        width={720}
-        height={805}
-        fetchPriority="high"
-        className="mx-auto h-auto w-[58%] max-w-60"
-      />
+      {!lowData && (
+        <img
+          src={logo.url}
+          alt=""
+          width={720}
+          height={805}
+          fetchPriority="high"
+          className="mx-auto h-auto w-[58%] max-w-60"
+        />
+      )}
       <h1 className="mt-4 text-center text-4xl leading-tight font-extrabold">KitchenToKart</h1>
       <p className="text-center text-xl leading-snug font-medium">{t.tagline}</p>
 
@@ -109,6 +114,13 @@ function Welcome() {
         <Link to="/ask">
           {t.start}
           <ArrowRight aria-hidden className="rtl:rotate-180" />
+        </Link>
+      </Button>
+      <ComingUp />
+      <Button asChild size="big" variant="secondary" className="mt-5">
+        <Link to="/reply">
+          <MessageSquareReply aria-hidden className="rtl:-scale-x-100" />
+          {t.replyTool}
         </Link>
       </Button>
       <Button asChild size="big" variant="outline" className="mt-5"><Link to="/auth">{t.expertEntry}</Link></Button>

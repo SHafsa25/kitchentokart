@@ -185,3 +185,15 @@
   transform-box: fill-box;
   animation: steam-rise 1.8s ease-in-out infinite;
 }
+
+/* The business plan prints on one A4 page, on white paper. */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: white;
+    print-color-adjust: exact;
+  }
+}

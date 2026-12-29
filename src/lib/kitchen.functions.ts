@@ -55,5 +55,13 @@ export const saveKitchen = createServerFn({ method: "POST" })
       console.error("saveKitchen failed", error);
       throw new Error("Could not save the kitchen");
     }
+    // Photos of dishes that were removed go too. The kitchen is saved either way.
+    const { removePhotos } = await import("./tools.server");
+    const used = Object.values(data.kitchen.dishes).flatMap((dishes) =>
+      dishes.flatMap((dish) => dish.details?.photo ?? []),
+    );
+    await removePhotos(data.ownerKey, used).catch(() =>
+      console.error("Unused dish photos were not removed"),
+    );
     return { ok: true };
   });

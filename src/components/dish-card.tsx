@@ -1,5 +1,6 @@
 import { Coins, ShoppingBasket, Tag, Trash2, Utensils } from "lucide-react";
 
+import { DishDetailsFields, SavedPhoto } from "@/components/dish-details";
 import { Field, FIELD_CLASS } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +94,20 @@ export function DishCard({
             );
           })}
         </div>
+        {dish.details?.photo && <SavedPhoto id={dish.details.photo} name={dish.name} />}
+        {dish.details && (
+          <details className="rounded-2xl border p-3">
+            <summary className="flex min-h-12 cursor-pointer items-center text-lg font-bold">
+              {t.menuDescription} · {dish.details.veg ? t.veg : t.nonVeg}
+            </summary>
+            <div className="pt-3">
+              <DishDetailsFields
+                details={dish.details}
+                onChange={(details) => onChange({ details })}
+              />
+            </div>
+          </details>
+        )}
       </div>
     </fieldset>
   );

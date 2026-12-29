@@ -2,10 +2,10 @@ import { redactPersonal } from "@/lib/responsible-ai";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   CircleAlert,
-  ExternalLink,
+  LoaderCircle,
   MessageCircleQuestion,
   Mic,
-  MicOff,
+  Pencil,
   Send,
   Square,
   X,
@@ -22,11 +22,12 @@ import { isLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/hooks/use-i18n";
-import { isFramed, useSpeech } from "@/hooks/use-speech";
-import { LANG_INFO } from "@/lib/i18n";
+import { useVoice } from "@/hooks/use-voice";
+import { MicProblem } from "@/components/voice-button";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Ask a question | KitchenToKart";
+const REVIEW_MS = 2000;
 const DESCRIPTION = "Tap the microphone and ask how to sell your home cooking on delivery apps.";
 
 export const Route = createFileRoute("/ask")({
@@ -48,10 +49,11 @@ function Ask() {
   const { mutation, history } = useAdvice();
   const coach = useAskCoach();
   const [guided, setGuided] = useState(false);
-  const speech = useSpeech(LANG_INFO[lang].speech);
-  const listening = speech.phase === "listening";
-  const recording = speech.phase !== "idle";
-  useEffect(() => speech.cancel(), [lang, speech.cancel]);
+  const voice = useVoice(lang);
+  const listening = voice.phase === "listening";
+  const recording = listening || voice.phase === "starting";
+  const { cancel: cancelVoice } = voice;
+  useEffect(() => cancelVoice(), [lang, cancelVoice]);
   const [text, setText] = useState("");
   const [sent, setSent] = useState<{ id: number; question: string } | null>(null);
   const [showEmpty, setShowEmpty] = useState(false);
@@ -63,28 +65,49 @@ function Ask() {
     if (sent) answer.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [sent]);
 
+  // A recorded question is shown for two seconds, then sent unless the cook wants to change it.
+  const [review, setReview] = useState<string | null>(null);
+  const submit = useRef<(question: string) => void>(() => {});
+  useEffect(() => {
+    if (review === null) return;
+    const timer = setTimeout(() => {
+      setReview(null);
+      submit.current(review);
+    }, REVIEW_MS);
+    return () => clearTimeout(timer);
+  }, [review]);
+
   function tapMic() {
-    if (recording) return speech.stop();
-    if (speech.phase === "starting") return speech.cancel();
-    if (!speech.supported) return box.current?.focus();
+    setReview(null);
+    if (voice.phase === "starting") return voice.cancel();
+    if (listening) return voice.stop();
     setShowEmpty(false);
     // New words go after what is already in the box, so a pause never loses the question.
     const before = text.trim();
-    speech.start((heard) => setText(before ? `${before} ${heard}` : heard));
+    const add = (heard: string) => (before ? `${before} ${heard}` : heard);
+    voice.start({
+      onWords: (heard) => setText(add(heard)),
+      onRecorded: (heard) => {
+        setText(add(heard.text));
+        setPrivateNotice(heard.redacted);
+        setReview(add(heard.text));
+      },
+    });
   }
 
   function changeText(value: string) {
-    speech.cancel();
+    voice.cancel();
+    setReview(null);
     setShowEmpty(false);
     setText(value);
   }
 
-  function send(event: FormEvent) {
-    event.preventDefault();
-    speech.cancel();
-    const clean = redactPersonal(text.trim());
+  function ask(words: string) {
+    voice.cancel();
+    setReview(null);
+    const clean = redactPersonal(words.trim());
     const question = clean.text;
-    setPrivateNotice(clean.redacted);
+    setPrivateNotice(clean.redacted || question.includes("[private]"));
     if (!question) {
       setShowEmpty(true);
       box.current?.focus();
@@ -98,14 +121,15 @@ function Ask() {
     setSent((previous) => ({ id: (previous?.id ?? 0) + 1, question }));
     setText("");
   }
+  submit.current = ask;
 
-  const notice = showEmpty ? t.emptyQuestion : speech.problem ? t[speech.problem] : null;
-  const offerTab =
-    !showEmpty &&
-    (speech.problem === "micBlocked" ||
-      speech.problem === "micFramed" ||
-      (speech.problem === "voiceProblem" && isFramed()));
-  const MicIcon = listening ? Square : speech.supported ? Mic : MicOff;
+  function send(event: FormEvent) {
+    event.preventDefault();
+    ask(text);
+  }
+
+  const writing = voice.phase === "writing";
+  const MicIcon = writing ? LoaderCircle : listening ? Square : Mic;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -114,14 +138,11 @@ function Ask() {
         <button
           type="button"
           onClick={tapMic}
+          disabled={writing}
           aria-labelledby="mic-label"
           className={cn(
             "relative flex size-44 cursor-pointer items-center justify-center rounded-full border-8 border-secondary transition-transform active:scale-95 focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-hidden",
-            recording
-              ? "bg-destructive text-destructive-foreground"
-              : speech.supported
-                ? "bg-primary"
-                : "bg-muted text-muted-foreground",
+            recording ? "bg-destructive text-destructive-foreground" : "bg-primary",
           )}
         >
           {listening && (
@@ -132,7 +153,14 @@ function Ask() {
           )}
           <MicIcon
             aria-hidden
-            className={cn("relative", listening ? "size-16 fill-current" : "size-24")}
+            className={cn(
+              "relative",
+              writing
+                ? "size-20 motion-safe:animate-spin"
+                : listening
+                  ? "size-16 fill-current"
+                  : "size-24",
+            )}
           />
         </button>
         <h1
@@ -140,32 +168,62 @@ function Ask() {
           aria-live="polite"
           className="relative mt-3 text-center text-2xl leading-snug font-bold text-balance"
         >
-          {listening
-            ? `${t.listeningLanguage} · ${t.stopMic}`
-            : speech.phase === "starting"
-              ? t.starting
-              : t.micLabel}
+          {writing
+            ? t.writingWords
+            : listening
+              ? voice.mode === "live"
+                ? `${t.listeningLanguage} · ${t.stopMic}`
+                : t.listeningLanguage
+              : voice.phase === "starting"
+                ? t.starting
+                : t.micLabel}
         </h1>
-        <p className="mt-2 text-base text-muted-foreground">{t.listeningLanguage}</p>
+        {listening && voice.mode === "record" ? (
+          <Button type="button" size="big" variant="destructive" className="mt-3" onClick={tapMic}>
+            <Square aria-hidden className="fill-current" />
+            {t.tapToStop}
+          </Button>
+        ) : (
+          !listening && (
+            <p className="mt-2 text-base text-muted-foreground">{t.listeningLanguage}</p>
+          )
+        )}
+        {voice.mode === "record" && (
+          <p className="mt-2 text-center text-sm text-muted-foreground">{t.recordPrivacy}</p>
+        )}
       </div>
 
       {privateNotice&&<p role="alert" className="rounded-2xl bg-warning p-4 text-lg">{t.personalWarning}</p>}
       <div role="status">
-        {notice && (
+        {showEmpty && (
           <p className="mt-4 flex items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-lg leading-snug font-medium">
             <CircleAlert aria-hidden className="size-7 shrink-0" />
-            {notice}
+            {t.emptyQuestion}
           </p>
         )}
-        {offerTab && (
-          <Button asChild size="big" className="mt-3">
-            <a href="/ask" target="_blank" rel="noopener">
-              <ExternalLink aria-hidden />
-              {t.openTab}
-            </a>
-          </Button>
+        {review !== null && (
+          <div className="mt-4 space-y-3 rounded-2xl border-2 border-primary bg-card p-4">
+            <p className="text-base font-bold">{t.heardYou}</p>
+            <p className="text-xl leading-snug break-words">{review}</p>
+            <p className="text-base text-muted-foreground">{t.sendingSoon}</p>
+            <Button
+              type="button"
+              size="big"
+              variant="outline"
+              onClick={() => {
+                setReview(null);
+                box.current?.focus();
+              }}
+            >
+              <Pencil aria-hidden />
+              {t.edit}
+            </Button>
+          </div>
         )}
       </div>
+      {!showEmpty && voice.phase === "idle" && voice.problem && (
+        <MicProblem problem={voice.problem} />
+      )}
 
       <form onSubmit={send} className="mt-5">
         <div className="mb-2 flex min-h-12 items-center justify-between gap-2">

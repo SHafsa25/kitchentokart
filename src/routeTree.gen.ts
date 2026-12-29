@@ -15,6 +15,8 @@ import { Route as AskRouteImport } from './routes/ask'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as KitchenRouteImport } from './routes/kitchen'
 import { Route as PapersRouteImport } from './routes/papers'
+import { Route as PlanRouteImport } from './routes/plan'
+import { Route as ReplyRouteImport } from './routes/reply'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as WhichAppRouteImport } from './routes/which-app'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -49,6 +51,16 @@ const PapersRoute = PapersRouteImport.update({
   path: '/papers',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReplyRoute = ReplyRouteImport.update({
+  id: '/reply',
+  path: '/reply',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrustRoute = TrustRouteImport.update({
   id: '/trust',
   path: '/trust',
@@ -76,6 +88,8 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
+  '/plan': typeof PlanRoute
+  '/reply': typeof ReplyRoute
   '/trust': typeof TrustRoute
   '/which-app': typeof WhichAppRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -87,6 +101,8 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
+  '/plan': typeof PlanRoute
+  '/reply': typeof ReplyRoute
   '/trust': typeof TrustRoute
   '/which-app': typeof WhichAppRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -100,6 +116,8 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
+  '/plan': typeof PlanRoute
+  '/reply': typeof ReplyRoute
   '/trust': typeof TrustRoute
   '/which-app': typeof WhichAppRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -113,6 +131,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/kitchen'
     | '/papers'
+    | '/plan'
+    | '/reply'
     | '/trust'
     | '/which-app'
     | '/admin'
@@ -124,6 +144,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/kitchen'
     | '/papers'
+    | '/plan'
+    | '/reply'
     | '/trust'
     | '/which-app'
     | '/admin'
@@ -136,6 +158,8 @@ export interface FileRouteTypes {
     | '/auth'
     | '/kitchen'
     | '/papers'
+    | '/plan'
+    | '/reply'
     | '/trust'
     | '/which-app'
     | '/_authenticated/admin'
@@ -149,6 +173,8 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   KitchenRoute: typeof KitchenRoute
   PapersRoute: typeof PapersRoute
+  PlanRoute: typeof PlanRoute
+  ReplyRoute: typeof ReplyRoute
   TrustRoute: typeof TrustRoute
   WhichAppRoute: typeof WhichAppRoute
 }
@@ -195,6 +221,20 @@ declare module '@tanstack/react-router' {
       path: '/papers'
       fullPath: '/papers'
       preLoaderRoute: typeof PapersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reply': {
+      id: '/reply'
+      path: '/reply'
+      fullPath: '/reply'
+      preLoaderRoute: typeof ReplyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/trust': {
@@ -248,6 +288,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   KitchenRoute: KitchenRoute,
   PapersRoute: PapersRoute,
+  PlanRoute: PlanRoute,
+  ReplyRoute: ReplyRoute,
   TrustRoute: TrustRoute,
   WhichAppRoute: WhichAppRoute,
 }

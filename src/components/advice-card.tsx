@@ -1,7 +1,7 @@
 import { AnswerControls } from "./answer-controls";
 import { usePreferences } from "@/hooks/use-preferences";
 import { LearningBox, FindExpert } from "./learning-box";
-import { Phone, CircleAlert, ShieldCheck, Volume2, Square } from "lucide-react";
+import { Phone, ShieldCheck, Volume2, Square } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { safeAdvice } from "@/lib/advice-safety";
 import { useI18n } from "@/hooks/use-i18n";
@@ -35,12 +35,7 @@ export function AdviceCard({ answer, language, id, verification }: { answer: str
           {speaker.speaking ? <Square aria-hidden /> : <Volume2 aria-hidden />}
           {speaker.speaking ? t.stopReading : t.readAnswer}
         </Button>
-      ) : (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <CircleAlert aria-hidden className="size-5 shrink-0" />
-          {t.noVoice}
-        </p>
-      )}
+      ) : null}
       <Button asChild size="big" variant="outline">
         <Link to="/papers" hash="help">
           <Phone aria-hidden />

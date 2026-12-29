@@ -62,6 +62,9 @@ export async function generateAdvice(input: {
         dishes: dishesByCitySchema.parse(row.dishes),
       }
     : null;
+  // Gemini only needs the figures: saved photos and menu words stay out of the question.
+  const plainDishes = (city: string) =>
+    (kitchen?.dishes[city] ?? []).map(({ name, cost, price }) => ({ name, cost, price }));
   const choice = await supabaseAdmin
     .from("device_choices")
     .select("city_id,country_id")
@@ -98,13 +101,13 @@ export async function generateAdvice(input: {
   if (!key) return unavailable();
   try {
     const fees = (await loadFees()).filter((f) => f.city === city);
-    await supabaseAdmin.from("ai_advice").update({evidence:{dishes:kitchen?.dishes[city]??[],fees:fees.map(f=>({...f,rate:input.rates[f.id]??f.demo_rate}))}}).eq("id",saved.id).eq("owner_key",input.ownerKey);
+    await supabaseAdmin.from("ai_advice").update({evidence:{dishes:plainDishes(city),fees:fees.map(f=>({...f,rate:input.rates[f.id]??f.demo_rate}))}}).eq("id",saved.id).eq("owner_key",input.ownerKey);
     const payload = {
       question: input.question,
       language: input.language,
       city,
       country: choice.data?.country_id ?? (city === "riyadh" ? "SA" : "IN"),
-      dishes: kitchen?.dishes[city] ?? [],
+      dishes: plainDishes(city),
       fee_estimates: fees,
       comparison: input.comparison
         ? buildComparison(kitchen ? { ...kitchen, city } : null, fees, input.rates)

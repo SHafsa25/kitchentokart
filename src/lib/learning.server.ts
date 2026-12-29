@@ -1,5 +1,5 @@
-import { fallbackInScope } from "./responsible-ai";
-import { detectedApp, videoRelevant } from "./responsible-ai";
+import { detectedApp, fallbackInScope, namesApp, videoRelevant } from "./responsible-ai";
+import { matchesLanguage, teachesCooks } from "./video-language";
 import { z } from "zod";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { LANG_INFO, type Lang } from "./i18n";
@@ -24,44 +24,121 @@ export async function saveMetadata(id:string,question:string,language:Lang,city:
  if(r.error) throw new Error("Could not save question topic");
  return metadata;
 }
-export async function learningFor(ownerKey:string,id:string,lang:Lang) {
- const q=await db.from("ai_advice").select("topic,country_code,search_phrase,question,city").eq("id",id).eq("owner_key",ownerKey).single();
- if(q.error) throw new Error("Question unavailable");
- const app=detectedApp(q.data.question,q.data.country_code);
- const phraseRows=await db.from("video_search_phrases").select("topic,app,language,phrase").limit(100);
- if(phraseRows.error)throw new Error("Video phrases unavailable");
- const findPhrase=(language:string)=> {
-   const topic=q.data.country_code==="SA"?"Which app to join":q.data.topic;
-   return phraseRows.data.find(p=>p.topic===topic&&p.app===app&&p.language===language)?.phrase
-     ?? phraseRows.data.find(p=>p.topic===topic&&p.app==="Both"&&p.language===language)?.phrase
-     ?? phraseRows.data.find(p=>p.topic==="Which app to join"&&p.app===(q.data.country_code==="SA"?"HungerStation":"Both")&&p.language===language)?.phrase
-     ?? phraseRows.data.find(p=>p.topic==="Which app to join"&&p.app==="Both"&&p.language===language)?.phrase;
- };
- const phrase=findPhrase(lang)??findPhrase("en");
- if(!phrase)throw new Error("Video phrase unavailable");
- const reviews=await db.from("topic_reviews").select("recommended_url,recommended_date,expert_name").eq("topic",q.data.topic).eq("country_code",q.data.country_code).not("recommended_url","is",null).order("created_at",{ascending:false}).limit(1);
- const cached=await db.from("video_cache").select("videos,cached_at").eq("phrase",phrase).eq("country_code",q.data.country_code).maybeSingle();
- let videos:z.infer<typeof videoSchema>[]=[];
- const fresh=cached.data && Date.now()-new Date(cached.data.cached_at).getTime()<7*86400000;
- if(fresh) videos=z.array(videoSchema).catch([]).parse(cached.data?.videos);
- else {
- const key=process.env["YOUTUBE_API_KEY"] || process.env["YoutubeAPIKEY"];
- if(key) try {
- const search=async(searchPhrase:string,language:string)=> {
-  const after=new Date(); after.setUTCFullYear(after.getUTCFullYear()-3);
-  const u=new URL("https://www.googleapis.com/youtube/v3/search");
-  u.search=new URLSearchParams({key,part:"snippet",type:"video",maxResults:"10",safeSearch:"strict",order:"relevance",regionCode:q.data.country_code,publishedAfter:after.toISOString(),q:searchPhrase}).toString();
-  const r=await fetch(u,{signal:AbortSignal.timeout(12000)}); if(!r.ok)throw new Error("Video provider unavailable");
-  const j=await r.json();
-  return z.array(videoSchema).parse((j.items??[]).filter((v:{snippet:{title:string;description:string}})=>videoRelevant(v.snippet.title,v.snippet.description,app)).map((v:{id:{videoId:string};snippet:{title:string;channelTitle:string;publishedAt:string;thumbnails:{medium:{url:string}}}})=>({id:v.id.videoId,title:v.snippet.title,channel:v.snippet.channelTitle,published:v.snippet.publishedAt,thumbnail:v.snippet.thumbnails.medium.url,language:videoLanguage(v.snippet.title,language)})));
- };
- videos=(await search(phrase,lang)).slice(0,3);
- if(videos.length<3&&lang!=="en") {try {const english=await search(findPhrase("en")??phrase,"en");videos=[...videos,...english.filter(v=>!videos.some(x=>x.id===v.id))].slice(0,3);}catch{/* keep useful native results */}}
- await db.from("video_cache").upsert({phrase,country_code:q.data.country_code,videos,cached_at:new Date().toISOString()});
- }catch { /* full table phrase fallback */ }
+type Video = z.infer<typeof videoSchema>;
+const WANTED = 3;
+const ytSearch = z.object({ items: z.array(z.object({ id: z.object({ videoId: z.string() }) })).default([]) });
+const ytVideos = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string(),
+        snippet: z.object({
+          title: z.string(),
+          description: z.string().default(""),
+          channelTitle: z.string(),
+          publishedAt: z.string(),
+          thumbnails: z.object({ medium: z.object({ url: z.string() }) }),
+          defaultAudioLanguage: z.string().optional(),
+          defaultLanguage: z.string().optional(),
+        }),
+      }),
+    )
+    .default([]),
+});
 
- }
- return {phrase,videos,recommendation:reviews.data?.[0]??null,topic:q.data.topic};
+async function youtube(path: "search" | "videos", params: Record<string, string>) {
+  const url = new URL(`https://www.googleapis.com/youtube/v3/${path}`);
+  url.search = new URLSearchParams({ ...params, key: process.env["YOUTUBE_API_KEY"] ?? "" }).toString();
+  const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error("Video provider unavailable");
+  return response.json();
 }
 
-function videoLanguage(title:string,fallback:string) {if(/[\u0600-\u06ff]/u.test(title))return "ar";if(/[\u0c00-\u0c7f]/u.test(title))return "te";if(/[\u0900-\u097f]/u.test(title))return "hi";if(/\bkaise|kitna|kare|ghar|shuru\b/iu.test(title))return "hi";if(/\bcheyali|intlo|ela|nundi\b/iu.test(title))return "te";return "en";}
+/** Useful videos for one phrase, spoken in one language. The search alone does not promise either. */
+async function findVideos(phrase: string, lang: Lang, country: string, app: string): Promise<Video[]> {
+  const after = new Date();
+  after.setUTCFullYear(after.getUTCFullYear() - 3);
+  const found = ytSearch.parse(
+    await youtube("search", {
+      part: "snippet",
+      type: "video",
+      maxResults: "10",
+      safeSearch: "strict",
+      order: "relevance",
+      relevanceLanguage: lang,
+      regionCode: country,
+      publishedAfter: after.toISOString(),
+      q: phrase,
+    }),
+  );
+  const ids = found.items.map((item) => item.id.videoId);
+  if (!ids.length) return [];
+  const details = ytVideos.parse(await youtube("videos", { part: "snippet", id: ids.join(",") }));
+  const rank = (title: string) => (namesApp(title, app) ? 0 : 1);
+  return ids
+    .flatMap((id) => details.items.filter((item) => item.id === id))
+    .filter(
+      ({ snippet: s }) =>
+        videoRelevant(s.title, s.description, app) &&
+        teachesCooks(s.title) &&
+        matchesLanguage({ title: s.title, audio: s.defaultAudioLanguage, text: s.defaultLanguage }, lang),
+    )
+    .sort((a, b) => rank(a.snippet.title) - rank(b.snippet.title))
+    .map(({ id, snippet: s }) =>
+      videoSchema.parse({
+        id,
+        title: s.title,
+        channel: s.channelTitle,
+        published: s.publishedAt,
+        thumbnail: s.thumbnails.medium.url,
+        language: lang,
+      }),
+    );
+}
+
+export async function learningFor(ownerKey: string, id: string, lang: Lang) {
+  const q = await db.from("ai_advice").select("topic,country_code,question").eq("id", id).eq("owner_key", ownerKey).single();
+  if (q.error) throw new Error("Question unavailable");
+  const { country_code: country, question } = q.data;
+  const app = detectedApp(question, country);
+  const [phraseRows, reviews] = await Promise.all([
+    db.from("video_search_phrases").select("topic,app,language,phrase,attempt").eq("country_code", country).limit(200),
+    db.from("topic_reviews").select("recommended_url,recommended_date,expert_name").eq("topic", q.data.topic).eq("country_code", country).not("recommended_url", "is", null).order("created_at", { ascending: false }).limit(1),
+  ]);
+  if (phraseRows.error) throw new Error("Video phrases unavailable");
+  const topic = phraseRows.data.some((p) => p.topic === q.data.topic) ? q.data.topic : "Which app to join";
+  const phraseFor = (language: Lang, attempt: number) => {
+    const rows = phraseRows.data.filter((p) => p.topic === topic && p.language === language && p.attempt === attempt);
+    return (rows.find((p) => p.app === app) ?? rows.find((p) => p.app === "Both"))?.phrase;
+  };
+  const own = [phraseFor(lang, 1), phraseFor(lang, 2)].filter((p) => p !== undefined);
+  const english = phraseFor("en", 2);
+  const phrase = own[0] ?? english;
+  if (!phrase) throw new Error("Video phrase unavailable");
+
+  const cacheKey = `${topic}|${app}|${lang}`;
+  const cached = await db.from("video_cache").select("videos,cached_at").eq("phrase", cacheKey).eq("country_code", country).maybeSingle();
+  let videos: Video[] = [];
+  if (cached.data && Date.now() - new Date(cached.data.cached_at).getTime() < 7 * 86400000)
+    videos = z.array(videoSchema).catch([]).parse(cached.data.videos);
+  else {
+    const add = (more: Video[]) => {
+      videos = [...videos, ...more.filter((v) => !videos.some((x) => x.id === v.id))].slice(0, WANTED);
+    };
+    try {
+      for (const words of own) if (videos.length < WANTED) add(await findVideos(words, lang, country, app));
+      if (videos.length < WANTED && lang !== "en" && english) add(await findVideos(english, "en", country, app));
+      // Only a finished search is kept for the week; a failed one is tried again next time.
+      await db.from("video_cache").upsert({ phrase: cacheKey, country_code: country, videos, cached_at: new Date().toISOString() });
+    } catch {
+      /* What was found so far still helps; with nothing, the full phrase opens YouTube. */
+    }
+  }
+  return {
+    phrase,
+    videos,
+    filledWithEnglish: lang !== "en" && videos.some((v) => v.language === "en"),
+    recommendation: reviews.data?.[0] ?? null,
+    topic: q.data.topic,
+  };
+}

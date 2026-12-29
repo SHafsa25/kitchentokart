@@ -11,11 +11,23 @@ export const MAX_DISHES = 50;
 export const MAX_NAME = 80;
 const MAX_AMOUNT = 1_000_000;
 
+export const CATEGORIES = ["main", "starter", "sweet", "drink"] as const;
+/** Menu words suggested from a photo and edited by the cook. The photo is there only if she kept it. */
+export const dishDetailsSchema = z.object({
+  description: z.string().trim().max(400),
+  descriptionEn: z.string().trim().max(400),
+  category: z.enum(CATEGORIES),
+  veg: z.boolean(),
+  photo: z.uuid().optional(),
+});
+export type DishDetails = z.infer<typeof dishDetailsSchema>;
+
 /** What gets saved. An unfinished dish of the other city is kept with empty amounts. */
 const dishSchema = z.object({
   name: z.string().trim().max(MAX_NAME),
   cost: z.number().min(0).max(MAX_AMOUNT).nullable(),
   price: z.number().min(0).max(MAX_AMOUNT).nullable(),
+  details: dishDetailsSchema.optional(),
 });
 const dishListSchema = z.array(dishSchema).max(MAX_DISHES);
 export const dishesByCitySchema = z.record(z.string(), dishListSchema);
@@ -34,7 +46,13 @@ export const kitchenSchema = z
 export type Kitchen = z.infer<typeof kitchenSchema>;
 
 /** What the form holds: amounts stay as typed until the cook saves. */
-export type DraftDish = { id: string; name: string; cost: string; price: string };
+export type DraftDish = {
+  id: string;
+  name: string;
+  cost: string;
+  price: string;
+  details?: DishDetails;
+};
 export type KitchenDraft = { name: string; city: City; dishes: Record<City, DraftDish[]> };
 
 export function newDish(values: Partial<Omit<DraftDish, "id">> = {}): DraftDish {
@@ -86,6 +104,7 @@ export function toKitchen(draft: KitchenDraft): Kitchen {
         name: dish.name.trim(),
         cost: parseAmount(dish.cost),
         price: parseAmount(dish.price),
+        ...(dish.details ? { details: dish.details } : {}),
       }));
   return {
     name: draft.name.trim(),
@@ -105,6 +124,7 @@ export function toDraft(kitchen: Kitchen | null): KitchenDraft {
             name: dish.name,
             cost: dish.cost?.toString() ?? "",
             price: dish.price?.toString() ?? "",
+            ...(dish.details ? { details: dish.details } : {}),
           }),
         );
   return {

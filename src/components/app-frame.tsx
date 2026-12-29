@@ -1,4 +1,5 @@
-import { Consent } from "./privacy-controls";
+import { Consent, LowDataToggle } from "./privacy-controls";
+import { useLowData } from "@/hooks/use-low-data";
 import { usePreferences } from "@/hooks/use-preferences";
 import { ShieldCheck } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -15,6 +16,7 @@ import { useI18n } from "@/hooks/use-i18n";
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const country = useCountry();
+  const { lowData } = useLowData();
   const preferences = usePreferences();
   const path = useRouterState({ select: (state) => state.location.pathname });
   const isWelcome = path === "/";
@@ -44,14 +46,16 @@ export function AppFrame({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-[calc(6rem_+_env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-[calc(6rem_+_env(safe-area-inset-bottom))] print:block print:min-h-0 print:max-w-none print:p-0">
       {!isWelcome && (
-        <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 py-2">
+        <header className="print:hidden flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 py-2">
           <Link
             to="/"
             className="flex items-center gap-2.5 rounded-xl focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden"
           >
-            <img src={symbol.url} alt="" width={40} height={40} className="size-10 shrink-0" />
+            {!lowData && (
+              <img src={symbol.url} alt="" width={40} height={40} className="size-10 shrink-0" />
+            )}
             <span className="text-xl font-bold">KitchenToKart</span>
           </Link>
           <Link to="/trust" aria-label={t.whyTrust} className="inline-flex size-12 items-center justify-center"><ShieldCheck aria-hidden/></Link>
@@ -63,11 +67,20 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <Globe aria-hidden className="size-5" />
             {t.changeCountry}
           </button>
+          <LowDataToggle />
         </header>
       )}
-      {isWelcome && <Link to="/trust" className="inline-flex min-h-12 items-center justify-end gap-2"><ShieldCheck aria-hidden/>{t.whyTrust}</Link>}
+      {isWelcome && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <LowDataToggle />
+          <Link to="/trust" className="inline-flex min-h-12 items-center gap-2">
+            <ShieldCheck aria-hidden />
+            {t.whyTrust}
+          </Link>
+        </div>
+      )}
       <main className="flex flex-1 flex-col">{children}</main>
-      <footer className="pt-6 text-center text-xs leading-relaxed text-muted-foreground">
+      <footer className="print:hidden pt-6 text-center text-xs leading-relaxed text-muted-foreground">
         {t.footer}
       </footer>
       <BottomBar />
@@ -86,7 +99,7 @@ function BottomBar() {
   ] as const;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)]">
+    <nav className="print:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid h-20 max-w-md grid-cols-5 px-2">
         {items.map(({ to, label, Icon }) => (
           <li key={to}>
