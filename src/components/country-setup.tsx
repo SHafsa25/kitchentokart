@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, Globe, MapPin, Languages, Check } from "lucide-react";
 import logo from "@/assets/kitchentokart-logo.webp.asset.json";
@@ -73,6 +74,7 @@ export function CountrySetup() {
         className="mx-auto h-auto w-32"
       />
       <h1 className="text-center text-3xl font-extrabold">KitchenToKart</h1>
+      <Button asChild size="big" variant="outline"><Link to="/auth">{t.expertEntry}</Link></Button>
       <div className="flex justify-center gap-3" aria-label={`${t.step} ${step + 1}/4`}>
         {[0, 1, 2, 3].map((n) => (
           <span

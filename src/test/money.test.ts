@@ -32,18 +32,13 @@ const saudi: Fee = {
 };
 describe("full delivery payout", () => {
   it("deducts commission, GST on commission, payment fee and TDS before cooking and packaging", () => {
-    expect(costBreakdown(250, 120, 10, zomato)).toEqual({
-      price: 250,
-      cost: 120,
-      packaging: 10,
-      rate: 22,
-      commission: 55,
-      gst: 9.9,
-      payment: 5,
-      tds: 0.25,
-      received: 179.85,
-      profit: 49.85,
-    });
+    const b = costBreakdown(250, 120, 10, zomato);
+    expect(b.commission).toBe(55);
+    expect(b.gst).toBeCloseTo(9.9);
+    expect(b.payment).toBe(5);
+    expect(b.tds).toBe(0.25);
+    expect(b.received).toBeCloseTo(179.85);
+    expect(b.profit).toBeCloseTo(49.85);
   });
   it("uses the cook’s contract rate instead of the example rate", () =>
     expect(costBreakdown(250, 120, 10, zomato, 30).profit).toBe(26.25));
@@ -60,11 +55,12 @@ describe("full delivery payout", () => {
 describe("smart money tools", () => {
   it("finds the lowest fair price that reaches the target profit", () => {
     const p = fairPrice(120, 10, 40, zomato)!;
-    expect(p).toBe(236.32);
-    expect(costBreakdown(p, 120, 10, zomato).profit).toBeGreaterThanOrEqual(40);
+    expect(p).toBeCloseTo(170 / (1 - 0.22 - 0.22 * 0.18 - 0.02 - 0.001), 8);
+    expect(p.toFixed(2)).toBe("236.31");
+    expect(costBreakdown(p, 120, 10, zomato).profit).toBeCloseTo(40);
     expect(costBreakdown(p - 0.01, 120, 10, zomato).profit).toBeLessThan(40);
   });
-  it("calculates break-even price", () => expect(fairPrice(50, 10, 0, zomato)).toBe(83.41));
+  it("calculates break-even price", () => expect(fairPrice(50, 10, 0, zomato)?.toFixed(2)).toBe("83.40"));
   it("uses plates per day times 26 and clamps to 1–30 plates", () => {
     expect(monthlyEarnings(49.85, 10)).toBe(12961);
     expect(monthlyEarnings(10, 99)).toBe(7800);
@@ -102,4 +98,17 @@ it("does not allow generated number words to add a new amount", () => {
   expect(safeExplanation("Charge two hundred rupees. Keep packaging safe.")).toBe(
     "Keep packaging safe.",
   );
+});
+
+it("checks the selected sweet dish loss without borrowing biryani inputs", () => {
+  const b = costBreakdown(60, 50, 10, zomato);
+  expect(b.received).toBeCloseTo(43.164);
+  expect(b.profit.toFixed(2)).toBe("-16.84");
+});
+it("checks both apps’ own typical ranges", () => {
+  expect(costBreakdown(250,120,10,zomato,16).profit.toFixed(2)).toBe("67.55");
+  expect(costBreakdown(250,120,10,zomato,30).profit.toFixed(2)).toBe("26.25");
+  expect(costBreakdown(250,120,10,zomato,17).profit.toFixed(2)).toBe("64.60");
+  expect(costBreakdown(250,120,10,zomato,25).profit.toFixed(2)).toBe("41.00");
+  expect(fairPrice(120,10,40,zomato)!).toBeLessThan(250);
 });

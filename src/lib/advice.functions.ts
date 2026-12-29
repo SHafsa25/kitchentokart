@@ -20,7 +20,7 @@ export const getRecentAdvice = createServerFn({ method: "POST" })
     if (choice.error) throw new Error("Could not load choices");
     const { data: rows, error } = await supabaseAdmin
       .from("ai_advice")
-      .select("id,question,language,city,answer,status,created_at,money_report")
+      .select("id,question,language,city,answer,status,created_at,money_report,topic,country_code,final_answer,expert_name,expert_expertise,expert_linkedin,approved_at,review_kind")
       .eq("owner_key", data.ownerKey)
       .eq("city", choice.data?.city_id ?? data.city ?? "hyderabad")
       .order("created_at", { ascending: false })

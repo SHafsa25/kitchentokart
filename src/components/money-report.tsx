@@ -1,23 +1,27 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ListChecks, ExternalLink, Video, ArrowRight, Percent } from "lucide-react";
+import { ListChecks, ExternalLink, ArrowRight, Percent } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 import { useCoachData, useSaveCoach } from "@/hooks/use-coach";
 import type { MoneyReport as Report } from "@/lib/money";
 import { parseAmount } from "@/lib/kitchen";
 import type { Messages, Lang } from "@/lib/i18n";
 import { CostTable } from "./cost-table";
-import { AdviceCard } from "./advice-card";
+import { AdviceCard, type Verification } from "./advice-card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 export function MoneyReport({
   report,
   explanation = "",
   language,
+  id,
+  verification,
 }: {
   report: Report;
   explanation?: string;
   language: Lang;
+  id?:string;
+  verification?:Verification;
 }) {
   const { t, lang } = useI18n(),
     { papers, city } = useCoachData(),
@@ -112,7 +116,7 @@ export function MoneyReport({
         packaging={report.answers.packaging}
       />
       {explanation ? (
-        <AdviceCard answer={explanation} language={language} />
+        <AdviceCard answer={explanation} language={language} {...(id ? {id} : {})} {...(verification ? {verification} : {})} />
       ) : (
         <p role="status" className="rounded-2xl bg-secondary p-4 text-lg">
           {t.explanationUnavailable}
@@ -202,13 +206,7 @@ export function MoneyReport({
           {unknown ? t.realRate : report.answers.selling.length ? t.improvePrice : t.listFssai}
         </p>
       </section>
-      <section className="flex min-h-36 flex-col justify-center gap-3 rounded-3xl border-2 border-dashed p-5">
-        <h3 className="flex items-center gap-2 text-xl font-bold">
-          <Video aria-hidden />
-          {t.watchLearn}
-        </h3>
-        <p>{t.videosLater}</p>
-      </section>
+
     </section>
   );
 }

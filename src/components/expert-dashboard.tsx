@@ -1,0 +1,18 @@
+import {useState} from "react";
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {useServerFn} from "@tanstack/react-start";
+import {getExpertDashboard,reviewGroup,loadDemoQuestions} from "@/lib/experts.functions";
+import {accuracy} from "@/lib/experts";
+import {useI18n} from "@/hooks/use-i18n";
+import {Button} from "./ui/button";
+import {Input} from "./ui/input";
+import {Textarea} from "./ui/textarea";
+import {ShieldCheck,Play,MessageCircle} from "lucide-react";
+type Group=Awaited<ReturnType<typeof getExpertDashboard>>["groups"][number];
+export function ExpertDashboard(){const {t}=useI18n(),client=useQueryClient(),load=useServerFn(getExpertDashboard),demo=useServerFn(loadDemoQuestions);
+ const q=useQuery({queryKey:["expert-groups"],queryFn:()=>load()}),m=useMutation({mutationFn:()=>demo(),onSuccess:()=>client.invalidateQueries({queryKey:["expert-groups"]})});
+ return <div className="space-y-5">{q.data&&<section className="grid grid-cols-2 gap-3 rounded-3xl bg-secondary p-5">{[[t.totalQuestions,q.data.impact.total],[t.cooksHelped,q.data.impact.helped],[t.asIs,q.data.impact.as_is],[t.edited,q.data.impact.edited],[t.aiAccuracy,`${accuracy(q.data.impact.as_is,q.data.impact.edited).toFixed(1)}%`]].map(([label,value])=><p key={label} className="text-lg"><b className="block text-2xl">{value}</b>{label}</p>)}</section>}<Button size="big" variant="outline" disabled={m.isPending} onClick={()=>m.mutate()}><Play aria-hidden/>{t.loadDemo}</Button>{m.isError&&<p role="alert">{t.saveFailed}</p>}{q.isPending&&<p role="status">{t.loading}</p>}{q.isError&&<p role="alert">{t.loadFailed}</p>}{q.data?.groups.length===0&&<p>{t.noGroups}</p>}{q.data?.groups.map(g=><Review key={`${g.country_code}-${g.topic}`} group={g}/>)}</div>;
+}
+function Review({group:g}:{group:Group}){const {t}=useI18n(),client=useQueryClient(),review=useServerFn(reviewGroup),[answer,setAnswer]=useState(""),[url,setUrl]=useState(""),[date,setDate]=useState("");const m=useMutation({mutationFn:(kind:"as_is"|"edited")=>review({data:{topic:g.topic,country:g.country_code==="SA"?"SA":"IN",kind,answer,...(url?{url,date}:{})}}),onSuccess:()=>{client.invalidateQueries({queryKey:["expert-groups"]});client.invalidateQueries({queryKey:["recent-advice"]});}});
+ return <section className="space-y-4 rounded-3xl border-2 p-5"><h2 className="flex gap-2 text-2xl font-bold"><MessageCircle aria-hidden/><bdi>{g.topic} · {g.country_code}</bdi></h2><p>{t.totalQuestions}: {g.questions} · {t.cooksHelped}: {g.cooks}</p>{g.items.map(q=><div key={q.id} className="space-y-2 rounded-2xl bg-secondary p-4" lang={q.language} dir={q.language==="ar"?"rtl":"ltr"}><p className="text-lg font-bold">{q.question}</p><p className="whitespace-pre-wrap text-lg">{q.answer||t.explanationUnavailable}</p></div>)}<label className="block text-lg font-bold">{t.expertTip}<Textarea className="min-h-28 text-lg" maxLength={4000} value={answer} onChange={e=>setAnswer(e.target.value)}/></label><label className="block text-lg font-bold">{t.recommendedLink}<Input className="h-14" type="url" value={url} onChange={e=>setUrl(e.target.value)}/></label><label className="block text-lg font-bold">{t.published}<Input type="date" className="h-14" value={date} onChange={e=>setDate(e.target.value)}/></label><Button size="big" disabled={m.isPending||!!url&&!date} onClick={()=>m.mutate("as_is")}><ShieldCheck aria-hidden/>{t.approveAsIs}</Button><Button size="big" variant="outline" disabled={m.isPending||!answer.trim()||!!url&&!date} onClick={()=>m.mutate("edited")}><ShieldCheck aria-hidden/>{t.editApprove}</Button>{m.isError&&<p role="alert">{t.saveFailed}</p>}</section>;
+}

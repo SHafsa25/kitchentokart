@@ -1,0 +1,5 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { LANGS } from "./i18n";
+export const getLearning=createServerFn({method:"POST"}).inputValidator(d=>z.object({ownerKey:z.uuid(),id:z.uuid(),language:z.enum(LANGS)}).parse(d)).handler(async({data})=>{const {learningFor}=await import("./learning.server");return learningFor(data.ownerKey,data.id,data.language);});
+export const getKeywords=createServerFn({method:"GET"}).inputValidator(d=>z.object({city:z.string().max(80),topic:z.string().max(60)}).parse(d)).handler(async({data})=>{const {publicClient}=await import("./catalog.server");const db=publicClient();let r=await db.from("linkedin_keywords").select("id,keywords,labels").eq("city",data.city).eq("topic",data.topic).limit(4);if(r.error)throw new Error("Keywords unavailable");if(!r.data.length)r=await db.from("linkedin_keywords").select("id,keywords,labels").eq("city",data.city).eq("topic","Which app to join").limit(4);if(r.error)throw new Error("Keywords unavailable");return r.data;});

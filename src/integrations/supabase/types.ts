@@ -17,37 +17,64 @@ export type Database = {
       ai_advice: {
         Row: {
           answer: string | null
+          approved_at: string | null
           city: string
+          country_code: string
           created_at: string
+          expert_expertise: string | null
+          expert_linkedin: string | null
+          expert_name: string | null
+          final_answer: string | null
           id: string
           language: string
           money_report: Json | null
           owner_key: string
           question: string
+          review_kind: string | null
+          search_phrase: string | null
           status: string
+          topic: string
         }
         ComputedFields: never
         Insert: {
           answer?: string | null
+          approved_at?: string | null
           city: string
+          country_code?: string
           created_at?: string
+          expert_expertise?: string | null
+          expert_linkedin?: string | null
+          expert_name?: string | null
+          final_answer?: string | null
           id?: string
           language: string
           money_report?: Json | null
           owner_key: string
           question: string
+          review_kind?: string | null
+          search_phrase?: string | null
           status?: string
+          topic?: string
         }
         Update: {
           answer?: string | null
+          approved_at?: string | null
           city?: string
+          country_code?: string
           created_at?: string
+          expert_expertise?: string | null
+          expert_linkedin?: string | null
+          expert_name?: string | null
+          final_answer?: string | null
           id?: string
           language?: string
           money_report?: Json | null
           owner_key?: string
           question?: string
+          review_kind?: string | null
+          search_phrase?: string | null
           status?: string
+          topic?: string
         }
         Relationships: []
       }
@@ -295,6 +322,40 @@ export type Database = {
           },
         ]
       }
+      experts: {
+        Row: {
+          created_at: string | null
+          display_name: string
+          expertise: string
+          linkedin_url: string
+          location: string
+          status: string
+          user_id: string
+          years: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          display_name: string
+          expertise: string
+          linkedin_url: string
+          location: string
+          status?: string
+          user_id: string
+          years: number
+        }
+        Update: {
+          created_at?: string | null
+          display_name?: string
+          expertise?: string
+          linkedin_url?: string
+          location?: string
+          status?: string
+          user_id?: string
+          years?: number
+        }
+        Relationships: []
+      }
       help_contacts: {
         Row: {
           country_id: string
@@ -396,6 +457,34 @@ export type Database = {
           native_name?: string
           speech_locale?: string
           status?: string
+        }
+        Relationships: []
+      }
+      linkedin_keywords: {
+        Row: {
+          city: string
+          country_code: string
+          id: string
+          keywords: string
+          labels: NonNullable<Json>
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          city: string
+          country_code: string
+          id?: string
+          keywords: string
+          labels: NonNullable<Json>
+          topic: string
+        }
+        Update: {
+          city?: string
+          country_code?: string
+          id?: string
+          keywords?: string
+          labels?: NonNullable<Json>
+          topic?: string
         }
         Relationships: []
       }
@@ -512,12 +601,117 @@ export type Database = {
         }
         Relationships: []
       }
+      topic_reviews: {
+        Row: {
+          country_code: string
+          created_at: string
+          expert_id: string
+          expert_name: string
+          expertise: string
+          final_answers: NonNullable<Json>
+          id: string
+          kind: string
+          linkedin_url: string
+          recommended_date: string | null
+          recommended_url: string | null
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          country_code: string
+          created_at?: string
+          expert_id: string
+          expert_name: string
+          expertise: string
+          final_answers: NonNullable<Json>
+          id?: string
+          kind: string
+          linkedin_url: string
+          recommended_date?: string | null
+          recommended_url?: string | null
+          topic: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          expert_id?: string
+          expert_name?: string
+          expertise?: string
+          final_answers?: NonNullable<Json>
+          id?: string
+          kind?: string
+          linkedin_url?: string
+          recommended_date?: string | null
+          recommended_url?: string | null
+          topic?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          role: string
+          user_id: string
+        }
+        Update: {
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      video_cache: {
+        Row: {
+          cached_at: string
+          country_code: string
+          phrase: string
+          videos: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          cached_at?: string
+          country_code: string
+          phrase: string
+          videos: NonNullable<Json>
+        }
+        Update: {
+          cached_at?: string
+          country_code?: string
+          phrase?: string
+          videos?: NonNullable<Json>
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_expert_review: {
+        Args: {
+          p_answers: Json
+          p_country: string
+          p_date: string
+          p_expert: string
+          p_kind: string
+          p_topic: string
+          p_url: string
+        }
+        Returns: undefined
+      }
+      expert_group_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cooks: number
+          country_code: string
+          questions: number
+          topic: string
+        }[]
+      }
+      expert_impact: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never

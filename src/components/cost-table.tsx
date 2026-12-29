@@ -24,6 +24,7 @@ export function CostTable({
     new Intl.NumberFormat(locale, {
       style: "currency",
       currency: fees[0]?.currency ?? "INR",
+      minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(n);
   const columns = fees.map((f) => ({
@@ -50,6 +51,13 @@ export function CostTable({
         <Calculator aria-hidden className="shrink-0" />
         {dish.name}
       </h3>
+      <div className="rounded-2xl bg-secondary p-4 text-lg space-y-2">
+        <p>{t.customerPrice}: {money(dish.price)}</p>
+        <p>{t.cost}: {money(dish.cost)}</p>
+        <p>{t.packaging}: {money(packaging)}</p>
+        {columns.map(({fee,b}) => <p key={fee.id}><bdi>{fee.app_name}</bdi>: {b.rate}% · {rates[fee.id] !== undefined ? t.contractRate : t.exampleRate}</p>)}
+      </div>
+      {columns.filter(c => c.fee.country_code === "IN").length === 2 && columns.every(c => rates[c.fee.id] === undefined) && <p className="text-lg">{t.sameExample}</p>}
       {columns.length > 0 && (
         <p className="text-lg font-bold">
           {winners.length > 1
@@ -90,6 +98,7 @@ export function CostTable({
             </tr>
           </thead>
           <tbody>
+            {row(t.typicalRange, columns.map(({fee}) => fee.commission_low === null || fee.commission_high === null ? t.notPublished : `${fee.commission_low}%–${fee.commission_high}% · ${money(costBreakdown(dish.price,dish.cost,packaging,fee,fee.commission_low).profit)} → ${money(costBreakdown(dish.price,dish.cost,packaging,fee,fee.commission_high).profit)}`))}
             {row(
               t.customerPrice,
               columns.map((c) => money(c.b.price)),

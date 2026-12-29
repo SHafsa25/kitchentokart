@@ -218,6 +218,7 @@ function Ask() {
               coach.data ? (
                 <MoneyReport
                   key={coach.data.id}
+                  id={coach.data.id}
                   report={coach.data.report}
                   explanation={coach.data.explanation}
                   language={coach.data.language}
@@ -236,7 +237,7 @@ function Ask() {
                 {t.aiThinking}
               </p>
             ) : mutation.data?.ok ? (
-              <AdviceCard answer={mutation.data.answer} language={mutation.data.language} />
+              <AdviceCard id={mutation.data.id} answer={mutation.data.answer} language={mutation.data.language} />
             ) : (
               <p role="alert" className="rounded-2xl bg-secondary p-4 text-xl">
                 {t.aiFailed}
@@ -245,18 +246,13 @@ function Ask() {
           </div>
         )}
       </div>
-      {history.data?.some(
-        (item) =>
-          (item.answer || item.money_report) &&
-          item.id !== coach.data?.id &&
-          item.id !== (mutation.data?.ok ? mutation.data.id : null),
-      ) && (
+      {!!history.data?.length && (
         <section className="mt-6 space-y-4">
-          <h2 className="text-xl font-bold">{t.previousAdvice}</h2>
+          <h2 className="text-xl font-bold">{t.myQuestions}</h2>
           {history.data
             .filter(
               (item) =>
-                (item.answer || item.money_report) &&
+                true &&
                 item.id !== coach.data?.id &&
                 item.id !== (mutation.data?.ok ? mutation.data.id : null),
             )
@@ -265,13 +261,17 @@ function Ask() {
                 <p className="text-lg break-words">{item.question}</p>
                 {reportSchema.safeParse(item.money_report).success ? (
                   <MoneyReport
+                    id={item.id}
+                    {...(item.status === "verified" && item.expert_name && item.expert_linkedin && item.approved_at ? {verification:{name:item.expert_name,expertise:item.expert_expertise??"",linkedin:item.expert_linkedin,at:item.approved_at}} : {})}
                     report={reportSchema.parse(item.money_report)}
-                    explanation={item.answer ?? ""}
+                    explanation={item.final_answer ?? item.answer ?? ""}
                     language={isLang(item.language) ? item.language : lang}
                   />
                 ) : (
                   <AdviceCard
-                    answer={item.answer!}
+                    id={item.id}
+                    {...(item.status === "verified" && item.expert_name && item.expert_linkedin && item.approved_at ? {verification:{name:item.expert_name,expertise:item.expert_expertise??"",linkedin:item.expert_linkedin,at:item.approved_at}} : {})}
+                    answer={item.final_answer ?? item.answer ?? t.aiThinking}
                     language={isLang(item.language) ? item.language : lang}
                   />
                 )}

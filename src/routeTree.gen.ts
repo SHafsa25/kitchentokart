@@ -10,19 +10,32 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AskRouteImport } from './routes/ask'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as KitchenRouteImport } from './routes/kitchen'
 import { Route as PapersRouteImport } from './routes/papers'
 import { Route as WhichAppRouteImport } from './routes/which-app'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedExpertsRouteImport } from './routes/_authenticated/experts'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AskRoute = AskRouteImport.update({
   id: '/ask',
   path: '/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KitchenRoute = KitchenRouteImport.update({
@@ -40,40 +53,88 @@ const WhichAppRoute = WhichAppRouteImport.update({
   path: '/which-app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedExpertsRoute = AuthenticatedExpertsRouteImport.update({
+  id: '/experts',
+  path: '/experts',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
+  '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
   '/which-app': typeof WhichAppRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/experts': typeof AuthenticatedExpertsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
+  '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
   '/which-app': typeof WhichAppRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/experts': typeof AuthenticatedExpertsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ask': typeof AskRoute
+  '/auth': typeof AuthRoute
   '/kitchen': typeof KitchenRoute
   '/papers': typeof PapersRoute
   '/which-app': typeof WhichAppRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/experts': typeof AuthenticatedExpertsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ask' | '/kitchen' | '/papers' | '/which-app'
+  fullPaths:
+    | '/'
+    | '/ask'
+    | '/auth'
+    | '/kitchen'
+    | '/papers'
+    | '/which-app'
+    | '/admin'
+    | '/experts'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ask' | '/kitchen' | '/papers' | '/which-app'
-  id: '__root__' | '/' | '/ask' | '/kitchen' | '/papers' | '/which-app'
+  to:
+    | '/'
+    | '/ask'
+    | '/auth'
+    | '/kitchen'
+    | '/papers'
+    | '/which-app'
+    | '/admin'
+    | '/experts'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/ask'
+    | '/auth'
+    | '/kitchen'
+    | '/papers'
+    | '/which-app'
+    | '/_authenticated/admin'
+    | '/_authenticated/experts'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AskRoute: typeof AskRoute
+  AuthRoute: typeof AuthRoute
   KitchenRoute: typeof KitchenRoute
   PapersRoute: typeof PapersRoute
   WhichAppRoute: typeof WhichAppRoute
@@ -88,11 +149,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ask': {
       id: '/ask'
       path: '/ask'
       fullPath: '/ask'
       preLoaderRoute: typeof AskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kitchen': {
@@ -116,12 +191,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WhichAppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/experts': {
+      id: '/_authenticated/experts'
+      path: '/experts'
+      fullPath: '/experts'
+      preLoaderRoute: typeof AuthenticatedExpertsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedExpertsRoute: typeof AuthenticatedExpertsRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedExpertsRoute: AuthenticatedExpertsRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AskRoute: AskRoute,
+  AuthRoute: AuthRoute,
   KitchenRoute: KitchenRoute,
   PapersRoute: PapersRoute,
   WhichAppRoute: WhichAppRoute,

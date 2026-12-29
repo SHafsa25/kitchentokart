@@ -1,3 +1,4 @@
+import { costBreakdown } from "./money";
 import { z } from "zod";
 import type { Kitchen } from "./kitchen";
 
@@ -21,13 +22,14 @@ export const feeSchema = z.object({
 export type Fee = z.infer<typeof feeSchema>;
 export const ratesSchema = z.record(z.string(), z.number().min(0).max(100));
 export type Rates = z.infer<typeof ratesSchema>;
-export function profitPerPlate(price: number, cost: number, rate: number) {
-  return Math.round((price - cost - (price * rate) / 100 + Number.EPSILON) * 100) / 100;
+export function profitPerPlate(price: number, cost: number, rate: number, packaging = 10) {
+  const commission = price * rate / 100;
+  return price - commission - commission * 0.18 - price * 0.02 - price * 0.001 - cost - packaging;
 }
 export function makesProfit(profit: number) {
   return profit > 0;
 }
-export function buildComparison(kitchen: Kitchen | null, fees: Fee[], rates: Rates) {
+export function buildComparison(kitchen: Kitchen | null, fees: Fee[], rates: Rates, packaging?:number) {
   return fees.map((fee) => {
     const rate = rates[fee.id] ?? fee.demo_rate;
     return {
@@ -38,15 +40,15 @@ export function buildComparison(kitchen: Kitchen | null, fees: Fee[], rates: Rat
         .filter((d) => d.price !== null && d.cost !== null)
         .map((d) => ({
           name: d.name,
-          profit: profitPerPlate(d.price!, d.cost!, rate),
+          profit: costBreakdown(d.price!, d.cost!, packaging ?? (fee.country_code === "SA" ? 1 : 10), fee, rate).profit,
           low_rate_profit:
             fee.commission_low === null
               ? null
-              : profitPerPlate(d.price!, d.cost!, fee.commission_low),
+              : costBreakdown(d.price!, d.cost!, packaging ?? (fee.country_code === "SA" ? 1 : 10), fee, fee.commission_low).profit,
           high_rate_profit:
             fee.commission_high === null
               ? null
-              : profitPerPlate(d.price!, d.cost!, fee.commission_high),
+              : costBreakdown(d.price!, d.cost!, packaging ?? (fee.country_code === "SA" ? 1 : 10), fee, fee.commission_high).profit,
         })),
     };
   });

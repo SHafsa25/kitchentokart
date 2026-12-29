@@ -12,7 +12,9 @@ import { useI18n } from "@/hooks/use-i18n";
 export function AppFrame({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const country = useCountry();
-  const isWelcome = useRouterState({ select: (state) => state.location.pathname === "/" });
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const isWelcome = path === "/";
+  if(path === "/auth" || path === "/experts" || path === "/admin") return <div className="mx-auto max-w-2xl p-5"><Link to="/" className="inline-flex min-h-12 items-center font-bold">KitchenToKart</Link>{children}</div>;
 
   if (!country.ready)
     return (

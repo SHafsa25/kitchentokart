@@ -111,6 +111,7 @@ function Welcome() {
           <ArrowRight aria-hidden className="rtl:rotate-180" />
         </Link>
       </Button>
+      <Button asChild size="big" variant="outline" className="mt-5"><Link to="/auth">{t.expertEntry}</Link></Button>
     </div>
   );
 }

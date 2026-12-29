@@ -222,6 +222,7 @@ function WhichApp() {
             {mutation.data ? (
               <MoneyReport
                 key={mutation.data.id}
+                id={mutation.data.id}
                 report={mutation.data.report}
                 explanation={mutation.data.explanation}
                 language={mutation.data.language}
@@ -284,6 +285,7 @@ function FeeCard({
             className={FIELD_CLASS}
             onChange={(event) => {
               setValue(event.target.value);
+              setEntered(true);
               const amount = parseAmount(event.target.value);
               onRate(amount !== null && amount <= 100 ? amount : null);
             }}

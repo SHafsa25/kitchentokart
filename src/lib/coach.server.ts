@@ -62,6 +62,8 @@ export async function generateCoach(input: {
     .select("id")
     .single();
   if (saved.error) throw new Error("Could not save advice");
+  const { saveMetadata } = await import("./learning.server");
+  await saveMetadata(saved.data.id,input.question,input.language,report.city);
   let explanation = "";
   const key = process.env["GEMINI_API_KEY"];
   if (key)

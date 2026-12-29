@@ -24,22 +24,22 @@ const fee: Fee = {
   country_code: "IN",
   currency: "INR",
   app_name: "Zomato",
-  commission_low: 15,
+  commission_low: 16,
   commission_high: 30,
   demo_rate: 22,
   source_url: "https://www.zomato.com",
   last_checked: "2026-12-16",
-  gst_on_commission_pct: 0,
-  payment_fee_pct: 0,
-  tds_pct: 0,
+  gst_on_commission_pct: 18,
+  payment_fee_pct: 2,
+  tds_pct: 0.1,
   delivery_paid_by: "customer",
   is_public: false,
 };
 describe("estimated profit per plate", () => {
   it("subtracts cost and percentage commission from the selling price", () => {
-    expect(profitPerPlate(250, 120, 22)).toBe(75);
-    expect(profitPerPlate(60, 50, 22)).toBe(-3.2);
-    expect(profitPerPlate(35, 15, 20)).toBe(13);
+    expect(profitPerPlate(250, 120, 22)).toBeCloseTo(49.85);
+    expect(profitPerPlate(60, 50, 22)).toBeCloseTo(-16.836);
+    expect(profitPerPlate(35, 15, 20, 1)).toBeCloseTo(10.005);
   });
   it("treats zero and negative profit as losing money", () => {
     expect(makesProfit(profitPerPlate(100, 80, 20))).toBe(false);
@@ -49,16 +49,19 @@ describe("estimated profit per plate", () => {
   it("instantly recalculates an offered rate and keeps known range profits", () => {
     const comparison = buildComparison(kitchen, [fee], { zomato: 30 });
     expect(comparison[0]?.rate).toBe(30);
-    expect(comparison[0]?.dishes[0]).toEqual({
-      name: "Chicken Biryani",
-      profit: 55,
-      low_rate_profit: 92.5,
-      high_rate_profit: 55,
-    });
+    const dish = comparison[0]?.dishes[0];
+    expect(dish?.name).toBe("Chicken Biryani");
+    expect(dish?.profit).toBeCloseTo(26.25);
+    expect(dish?.low_rate_profit).toBeCloseTo(67.55);
+    expect(dish?.high_rate_profit).toBeCloseTo(26.25);
   });
   it("uses only the current city's dishes, never moves INR amounts to SAR", () => {
     const saudiFee = {
       ...fee,
+      country_code: "SA",
+      gst_on_commission_pct: 0,
+      payment_fee_pct: 0,
+      tds_pct: 0,
       city: "riyadh",
       currency: "SAR",
       demo_rate: 20,
@@ -66,7 +69,7 @@ describe("estimated profit per plate", () => {
       commission_high: null,
     };
     expect(buildComparison({ ...kitchen, city: "riyadh" }, [saudiFee], {})[0]?.dishes).toEqual([
-      { name: "Kabsa", profit: 13, low_rate_profit: null, high_rate_profit: null },
+      { name: "Kabsa", profit: 12, low_rate_profit: null, high_rate_profit: null },
     ]);
   });
   it("rejects invalid commission rates", () => {

@@ -1,3 +1,4 @@
+import { FindExpert } from "@/components/learning-box";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -250,6 +251,7 @@ function Papers() {
           </section>
         </>
       )}
+      <FindExpert topic="Licence and paperwork"/>
     </div>
   );
 }

@@ -19,11 +19,11 @@ export function costBreakdown(
   fee: Fee,
   rate = fee.demo_rate,
 ) {
-  const commission = roundMoney((price * rate) / 100);
-  const gst = roundMoney((commission * fee.gst_on_commission_pct) / 100);
-  const payment = roundMoney((price * fee.payment_fee_pct) / 100);
-  const tds = roundMoney((price * fee.tds_pct) / 100);
-  const received = roundMoney(price - commission - gst - payment - tds);
+  const commission = (price * rate) / 100;
+  const gst = (commission * fee.gst_on_commission_pct) / 100;
+  const payment = (price * fee.payment_fee_pct) / 100;
+  const tds = (price * fee.tds_pct) / 100;
+  const received = price - commission - gst - payment - tds;
   return {
     price,
     cost,
@@ -34,7 +34,7 @@ export function costBreakdown(
     payment,
     tds,
     received,
-    profit: roundMoney(received - cost - packaging),
+    profit: received - cost - packaging,
   };
 }
 export function fairPrice(
@@ -47,20 +47,11 @@ export function fairPrice(
   const keep =
     1 - (rate * (1 + fee.gst_on_commission_pct / 100) + fee.payment_fee_pct + fee.tds_pct) / 100;
   if (keep <= 0) return null;
-  // The algebraic price is rounded upward; leave a cent-rounding buffer when needed.
-  let cents = Math.ceil(((cost + packaging + target) / keep) * 100 - 1e-8);
-  if (!Number.isSafeInteger(cents)) return null;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (costBreakdown(cents / 100, cost, packaging, fee, rate).profit >= target) return cents / 100;
-    cents++;
-  }
-  if (costBreakdown(cents / 100, cost, packaging, fee, rate).profit < target) {
-    cents = Math.ceil(((cost + packaging + target + 0.03) / keep) * 100);
-  }
-  return Number.isSafeInteger(cents) ? cents / 100 : null;
+  const price = (cost + packaging + target) / keep;
+  return Number.isFinite(price) ? price : null;
 }
 export function monthlyEarnings(profit: number, plates: number) {
-  return roundMoney(profit * Math.max(1, Math.min(30, Math.floor(plates))) * 26);
+  return profit * Math.max(1, Math.min(30, Math.floor(plates))) * 26;
 }
 export function readiness(
   cityChosen: boolean,

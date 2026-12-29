@@ -82,6 +82,8 @@ export async function generateAdvice(input: {
     .select("id")
     .single();
   if (saveError || !saved) return { ok: false as const, reason: "unavailable" as const };
+  const { saveMetadata } = await import("./learning.server");
+  await saveMetadata(saved.id,input.question,input.language,city);
   const key = process.env["GEMINI_API_KEY"];
   if (!key) return { ok: false as const, reason: "missingKey" as const };
   try {
